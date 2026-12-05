@@ -1,0 +1,18 @@
+# §4.2 secrets gate — configuration.
+#
+# Exactly ONE value is allowlisted, with justification:
+#   `9qgk6xLcQWvG6DcKWMipFX` — the Figma *file identifier* of the design file.
+#   File ids are public locators present in every share URL; they authorize
+#   nothing without an authenticated editor seat. gitleaks' generic-api-key
+#   rule fires on them because the doc labels one "Figma key".
+#
+# No paths, no commit SHAs, no keywords are exempted. Every default rule
+# applies everywhere else, so a real credential anywhere in history still
+# turns this gate red.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Figma file id only — not a credential"
+regexes = ['''9qgk6xLcQWvG6DcKWMipFX''']

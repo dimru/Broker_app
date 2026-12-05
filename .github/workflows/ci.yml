@@ -16,10 +16,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2   # fails the build on any secret match (§4.2)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Pinned binary + explicit full-history scan. The v2 action derives a commit
+      # range that breaks on a repo whose first commit is also the pushed head
+      # ("<root>^..HEAD" → ambiguous argument) and then reports a scan-less run as
+      # a failure. Scanning git history ourselves keeps the gate honest: it must be
+      # red ONLY when a real secret exists.
+      - name: install gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: scan entire history (§4.2)
+        run: gitleaks git --redact --no-banner --exit-code 1 .
 
   database:
     name: postgres 17 · migrations · pgTAP · RLS
