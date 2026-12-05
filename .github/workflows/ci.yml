@@ -45,6 +45,16 @@ jobs:
           bash scripts/run-db-tests.sh
           bash scripts/check-rls.sh
 
+  token-semantics:
+    name: design token semantics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: verified.green must be reserved and unique
+        run: node scripts/check-token-semantics.mjs
+
   hygiene:
     name: repo hygiene
     runs-on: ubuntu-latest

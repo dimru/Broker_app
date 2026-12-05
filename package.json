@@ -2,9 +2,12 @@
   "name": "brand-os",
   "private": true,
   "packageManager": "pnpm@9.15.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "db:test": "bash scripts/run-db-tests.sh",
-    "db:rls-check": "bash scripts/check-rls.sh"
+    "db:rls-check": "bash scripts/check-rls.sh",
+    "check:tokens": "node scripts/check-token-semantics.mjs"
   }
 }
