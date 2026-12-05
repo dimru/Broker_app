@@ -46,11 +46,26 @@ ensure_cluster() {
   if ! cluster_running; then
     echo "· starting cluster on $PGHOST:$PGPORT"
     if ! "$PG_BIN/pg_ctl" -D "$PGDATA" -l /tmp/pg.log -o "-p $PGPORT" -w start >/dev/null; then
-      # Never swallow the server log: a silent pg_ctl failure is undebuggable
-      # and this exact silence burned a CI cycle.
-      echo "FATAL: cluster failed to start; server log follows" >&2
-      sed 's/^/    /' /tmp/pg.log >&2 || true
-      exit 1
+      # pg_cron must be preloaded to be creatable, but the test suite does not
+      # need it: expiry is exercised as a staff-context RPC call and scheduling
+      # is deferred to migration 0009 on the Supabase platform (which preloads
+      # pg_cron itself). So a host whose package cannot be loaded must degrade,
+      # not fail the build. Any OTHER startup error is still fatal.
+      if grep -q 'could not access file "pg_cron"' /tmp/pg.log 2>/dev/null; then
+        echo "WARN: pg_cron cannot be preloaded on this host; continuing without it" >&2
+        echo "      (scheduling stays deferred to migration 0009 — see 0001's NOTICE)" >&2
+        sed -i "/^shared_preload_libraries = 'pg_cron'$/d;/^cron\.database_name = 'postgres'$/d" "$PGDATA/postgresql.conf"
+        : > /tmp/pg.log
+        if ! "$PG_BIN/pg_ctl" -D "$PGDATA" -l /tmp/pg.log -o "-p $PGPORT" -w start >/dev/null; then
+          echo "FATAL: cluster failed to start even without pg_cron; log follows" >&2
+          sed 's/^/    /' /tmp/pg.log >&2 || true
+          exit 1
+        fi
+      else
+        echo "FATAL: cluster failed to start; server log follows" >&2
+        sed 's/^/    /' /tmp/pg.log >&2 || true
+        exit 1
+      fi
     fi
   fi
 }

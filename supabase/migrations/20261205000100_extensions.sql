@@ -17,7 +17,15 @@ begin
     -- where the extension (and later, our schedules) live.
     raise notice 'pg_cron exists but this database (%) is not cron.database_name (%)', current_database(), cron_db;
   else
-    execute 'create extension if not exists pg_cron';
+    -- "Available" does not imply creatable: without shared_preload_libraries the
+    -- extension's SQL script fails on the cron.* GUCs. The contract of this
+    -- migration is "apply verbatim everywhere, NOTICE what is missing", so a
+    -- host that cannot create it must not abort the build.
+    begin
+      execute 'create extension if not exists pg_cron';
+    exception when others then
+      raise notice 'pg_cron could not be created here (%): scheduling deferred to migration 0009', sqlerrm;
+    end;
   end if;
 
   if exists (select 1 from pg_available_extensions where name = 'pgmq') then
