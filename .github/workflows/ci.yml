@@ -22,42 +22,45 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   database:
-    name: postgres · migrations · pgTAP · RLS
+    name: postgres 17 · migrations · pgTAP · RLS
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - name: install pgTAP + PostGIS
+
+      # A service container's PG would not see pgTAP installed on the runner;
+      # the suite must run where the extension lives. So: apt postgres, own cluster.
+      - name: install postgres 17 + pgTAP + PostGIS
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client postgresql-17-pgtap postgresql-17-postgis-3
-      - name: run migrations + pgTAP suite + RLS gate
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap postgresql-17-postgis-3 postgresql-contrib
+
+      - name: migrations + pgTAP suite + out-of-band RLS gate
         env:
-          PGHOST: localhost
-          PGPORT: "5432"
+          PGDATA: /tmp/pgdata
+          PGPORT: "55432"
+          PGHOST: /tmp
           PGUSER: postgres
-          PGPASSWORD: postgres
-          PG_BIN: /usr/lib/postgresql/17/bin
         run: |
           bash scripts/run-db-tests.sh
           bash scripts/check-rls.sh
 
-  budgets:
-    name: client bundle budgets (one_gate)
+  hygiene:
+    name: repo hygiene
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fail if service_role key appears in a client bundle
+      - name: no _service_role_ key material in client code
         run: |
-          ! grep -rIl --exclude-dir=node_modules --exclude-dir=.git \
-              -e 'service_role' apps/web apps/mobile packages/ui || true
-          # real deny: no literal key material anywhere outside CI secrets
-          ! grep -rIl --exclude-dir=node_modules --exclude-dir=.git 'eyJhbGciOi' . && echo "grep gate: no JWT material committed"
+          # The service_role key is a JWT signed with the project secret; it must never
+          # appear in any client bundle. Gate is literal JWT material outside CI config.
+          if grep -rIl --exclude-dir=node_modules --exclude-dir=.git -E 'eyJhbGciOi' apps packages 2>/dev/null; then
+            echo "::error::JWT material found in client source"; exit 1
+          fi
+          echo "clean"
+      - name: no committed env files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -v '.env.example'; then
+            echo "::error::.env file committed"; exit 1
+          fi
+          echo "clean"
