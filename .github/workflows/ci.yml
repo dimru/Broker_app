@@ -37,11 +37,25 @@ jobs:
 
       # A service container's PG would not see pgTAP installed on the runner;
       # the suite must run where the extension lives. So: apt postgres, own cluster.
-      - name: install postgres 17 + pgTAP + PostGIS
+      - name: install postgres 17 + pgTAP + PostGIS + pg_cron
         run: |
+          # Order matters: update must run AFTER the PGDG repo is registered and
+          # keyed, otherwise apt serves only the stock archive (which has no PG17
+          # on current Ubuntu) and the install fails with "Unable to locate package".
+          # postgresql-17-cron is not optional: lib.sh sets
+          # shared_preload_libraries='pg_cron', and the cluster refuses to start
+          # without the library present.
           sudo apt-get update -qq
-          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap postgresql-17-postgis-3 postgresql-contrib
+          sudo apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg lsb-release
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo gpg --dearmor -o /usr/share/keyrings/pgdg.gpg
+          echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap \
+            postgresql-17-postgis-3 postgresql-17-cron postgresql-contrib
+          /usr/lib/postgresql/17/bin/pg_config --version
+          test -f /usr/lib/postgresql/17/lib/pg_cron.so
 
       - name: migrations + pgTAP suite + out-of-band RLS gate
         env:

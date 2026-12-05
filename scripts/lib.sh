@@ -10,9 +10,14 @@ export PGDATA PGPORT PGHOST
 export PGUSER="${PGUSER:-postgres}"
 
 if [[ -z "${PG_BIN:-}" ]]; then
-  pg_config_bin="$(command -v pg_config || true)"
-  if [[ -n "$pg_config_bin" ]]; then
-    PG_BIN="$(dirname "$pg_config_bin")"
+  # pg_config on Debian/Ubuntu is a *wrapper* in /usr/bin; its dirname holds no
+  # server binaries. --bindir is the authoritative answer (e.g.
+  # /usr/lib/postgresql/17/bin). dirname-of-command is only a last resort.
+  bindir="$(pg_config --bindir 2>/dev/null || true)"
+  if [[ -n "$bindir" && -x "$bindir/initdb" ]]; then
+    PG_BIN="$bindir"
+  elif [[ -n "$(command -v pg_config || true)" ]]; then
+    PG_BIN="$(dirname "$(command -v pg_config)")"
   else
     latest="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
     [[ -n "$latest" ]] || { echo "FATAL: no PostgreSQL installation found" >&2; exit 1; }
