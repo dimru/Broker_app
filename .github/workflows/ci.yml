@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-gate:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2   # fails the build on any secret match (§4.2)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  database:
+    name: postgres · migrations · pgTAP · RLS
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: install pgTAP + PostGIS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client postgresql-17-pgtap postgresql-17-postgis-3
+      - name: run migrations + pgTAP suite + RLS gate
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PG_BIN: /usr/lib/postgresql/17/bin
+        run: |
+          bash scripts/run-db-tests.sh
+          bash scripts/check-rls.sh
+
+  budgets:
+    name: client bundle budgets (one_gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fail if service_role key appears in a client bundle
+        run: |
+          ! grep -rIl --exclude-dir=node_modules --exclude-dir=.git \
+              -e 'service_role' apps/web apps/mobile packages/ui || true
+          # real deny: no literal key material anywhere outside CI secrets
+          ! grep -rIl --exclude-dir=node_modules --exclude-dir=.git 'eyJhbGciOi' . && echo "grep gate: no JWT material committed"

@@ -1,0 +1,21 @@
+# Per §4.2 — secrets and build artefacts must never be committed
+*.env*
+.env.*
+!.env.example
+node_modules/
+.dart_tool/
+build/
+dist/
+.next/
+coverage/
+*.jks
+*.p8
+*.p12
+GoogleService-Info.plist
+google-services.json
+.supabase/
+.turbo/
+.venv/
+__pycache__/
+*.log
+.DS_Store
