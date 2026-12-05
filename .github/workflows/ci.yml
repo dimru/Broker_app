@@ -67,6 +67,12 @@ jobs:
           bash scripts/run-db-tests.sh
           bash scripts/check-rls.sh
 
+      - name: server log (always)
+        if: always()
+        run: |
+          test -f /tmp/pg.log && tail -40 /tmp/pg.log || echo "no server log"
+          /usr/lib/postgresql/17/bin/pg_config --version || true
+
   token-semantics:
     name: design token semantics
     runs-on: ubuntu-latest

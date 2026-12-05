@@ -45,7 +45,13 @@ ensure_cluster() {
   fi
   if ! cluster_running; then
     echo "· starting cluster on $PGHOST:$PGPORT"
-    "$PG_BIN/pg_ctl" -D "$PGDATA" -l /tmp/pg.log -o "-p $PGPORT" -w start >/dev/null
+    if ! "$PG_BIN/pg_ctl" -D "$PGDATA" -l /tmp/pg.log -o "-p $PGPORT" -w start >/dev/null; then
+      # Never swallow the server log: a silent pg_ctl failure is undebuggable
+      # and this exact silence burned a CI cycle.
+      echo "FATAL: cluster failed to start; server log follows" >&2
+      sed 's/^/    /' /tmp/pg.log >&2 || true
+      exit 1
+    fi
   fi
 }
 
