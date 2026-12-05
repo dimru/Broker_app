@@ -52,10 +52,15 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq
+          # postgresql-contrib (unversioned) depends on the NEWEST server, so
+          # it silently installed postgresql-19 alongside 17; bare pg_config
+          # then resolved to 19's bindir and the cluster came up as v19 with
+          # neither PostGIS nor pg_cron present for it. Always version-pin.
           sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap \
-            postgresql-17-postgis-3 postgresql-17-cron postgresql-contrib
+            postgresql-17-postgis-3 postgresql-17-cron postgresql-contrib-17
           /usr/lib/postgresql/17/bin/pg_config --version
           test -f /usr/lib/postgresql/17/lib/pg_cron.so
+          test -f /usr/lib/postgresql/17/share/extension/postgis.control
 
       - name: migrations + pgTAP suite + out-of-band RLS gate
         env:
@@ -63,6 +68,7 @@ jobs:
           PGPORT: "55432"
           PGHOST: /tmp
           PGUSER: postgres
+          PG_BIN: /usr/lib/postgresql/17/bin
         run: |
           bash scripts/run-db-tests.sh
           bash scripts/check-rls.sh
