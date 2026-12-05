@@ -1,8 +1,8 @@
 {
-  "00_structural_test": 7,
-  "01_tier_constraints_test": 10,
-  "02_verifications_test": 19,
-  "03_rls_policy_test": 13,
-  "04_ledger_immutability_test": 8,
-  "05_schema_sanity_test": 8
+  "00_structural_test": 5,
+  "01_tier_constraints_test": 11,
+  "02_verifications_test": 20,
+  "03_rls_policy_test": 15,
+  "04_ledger_immutability_test": 7,
+  "05_schema_sanity_test": 9
 }

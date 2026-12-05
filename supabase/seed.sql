@@ -1,11 +1,5 @@
--- Seed: reference data only. No listings, no badges, no agents until Gate 3.
--- Admin sub-city names are public administrative geography, not invented data.
--- When sample listings are seeded in Gate 3 they will follow §6's rule: verifier_id = null,
--- source = 'sample', and they can never satisfy passed_requires_evidence — a seeded row
--- is structurally unable to render a green badge.
-
-insert into public.sub_cities (name_am, name_en) values
-  ('ቦሌ',      'Bole'),
-  ('የካ',      'Yeka'),
-  ('ቂርቆስ',   'Kirkos')
-on conflict do nothing;
+-- Seed: reference data only, per §6 (SAMPLE data ships in Gate 3 with visible labels).
+-- Sub-cities are administrative geography used as text values on listings (doc 04 §5.1).
+-- No listings, verifications, agents or badges are seeded here. A 'sample' verification
+-- can never satisfy passed_requires_evidence (assigned_to + snapshot + dates + ref all
+-- required), so a seeded badge is impossible by construction.

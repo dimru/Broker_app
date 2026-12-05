@@ -25,7 +25,7 @@ for f in supabase/migrations/*.sql; do
   apply_sql_file "$RUN_DB" "$f"
 done
 
-echo "── reference seed ────────────────────────────────────────────────"
+echo "── seed (comment-only until Gate 3) ──────────────────────────────"
 apply_sql_file "$TEST_DB" supabase/seed.sql
 
 echo
