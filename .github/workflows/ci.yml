@@ -54,6 +54,10 @@ jobs:
         with: { node-version: 20 }
       - name: verified.green must be reserved and unique
         run: node scripts/check-token-semantics.mjs
+      - name: generated token targets are in sync with tokens.json
+        run: node scripts/generate-tokens.mjs --check
+      - name: trust component logic tests (badge rules + money)
+        run: node --test packages/ui/tests/
 
   hygiene:
     name: repo hygiene

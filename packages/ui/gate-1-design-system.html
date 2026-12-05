@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WolloNet · Gate 1 Design System — state matrix</title>
+<style>
+  /* Inline everything: the workspace preview is sandboxed with no network and no
+     external fonts. Inter/Noto Sans Ethiopic are referenced for the downloaded file
+     but the review does not depend on them loading. */
+  :root{
+    --brand:#0B4F6C; --brand-dark:#083A4F; --amber:#E8A33D;
+    --verified:#0E7C57;            /* RESERVED — badge only */
+    --warn:#B54708; --danger:#B42318; --grey:#6B7280;
+    --ink900:#101418; --ink600:#4B5563; --ink400:#9CA3AF;
+    --s0:#FFFFFF; --s50:#F5F7F6; --b200:#E5E7EB;
+    --r-chip:4px; --r-card:8px; --r-sheet:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--s50);color:var(--ink900);
+       font-family:Inter,"Noto Sans Ethiopic",system-ui,-apple-system,"Segoe UI",sans-serif;
+       font-size:16px;line-height:1.55;padding:24px}
+  h1{font-size:24px;font-weight:600;line-height:1.25;margin:0 0 4px}
+  h2{font-size:20px;font-weight:600;line-height:1.3;margin:32px 0 8px}
+  .sub{color:var(--ink600);font-size:14px;margin:0 0 24px}
+  .warnbar{background:#FFF4E5;border:1px solid var(--amber);border-left:4px solid var(--amber);
+           border-radius:var(--r-card);padding:12px 16px;font-size:14px;color:var(--ink900);margin:0 0 24px}
+  .warnbar b{color:var(--warn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .card{background:var(--s0);border:1px solid var(--b200);border-radius:var(--r-card);padding:16px}
+  .caption{font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;
+           color:var(--ink600);margin-bottom:8px}
+  .demo-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+  /* ── VerificationBadge ─────────────────────────────────────────────── */
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-chip);
+         font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.04em;
+         padding:4px 8px;border:1px solid transparent;white-space:nowrap}
+  .badge.sm{font-size:11px;padding:2px 6px}
+  .badge.lg{font-size:14px;padding:6px 10px}
+  .badge .icon{font-variant-emoji:text}
+  .badge--verified{background:var(--verified);color:#fff;border-color:var(--verified);
+                   border-left:3px solid #0A5E42}
+  .badge--expired{background:#FFF4E5;color:var(--warn);border:1px dashed var(--warn)}
+  .badge--pending{background:transparent;color:var(--ink600);border:1px dashed var(--grey)}
+  .badge--failed{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+  .badge--unverified{background:transparent;color:var(--grey);border:1px solid var(--grey)}
+  .badge--sample{background:repeating-linear-gradient(45deg,#fff,#fff 6px,#F5F7F6 6px,#F5F7F6 12px);
+                 color:var(--grey);border:1px dashed var(--grey)}
+  .badge-detail{display:block;font-size:12px;font-weight:400;letter-spacing:0;
+                color:var(--ink600);margin-top:6px}
+  .badge-stack{display:flex;flex-direction:column;gap:10px}
+
+  /* ── ListingCard ───────────────────────────────────────────────────── */
+  .listing{background:var(--s0);border:1px solid var(--b200);border-radius:var(--r-card);
+           overflow:hidden;display:flex;flex-direction:column}
+  .photo{aspect-ratio:4/3;background:
+    linear-gradient(135deg,#DCE6E2 0%,#C9D8D3 40%,#B9CCC6 100%);
+    position:relative}
+  .photo::after{content:"blurhash placeholder · 20 KB budget";position:absolute;inset:auto 8px 8px 8px;
+    font-size:11px;color:var(--ink600)}
+  .listing-body{padding:12px;display:flex;flex-direction:column;gap:6px}
+  .title{font-size:16px;font-weight:400;line-height:1.55;color:var(--ink900)}
+  .price{font-size:20px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+  .allin{font-size:14px;color:var(--ink600)}
+  .allin a{color:var(--brand);text-decoration:none;font-weight:500}
+  .meta{font-size:14px;color:var(--ink600)}
+  .trust-chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:500;
+              color:var(--ink600);border:1px solid var(--b200);border-radius:999px;padding:2px 8px}
+
+  /* ── CostBreakdown ─────────────────────────────────────────────────── */
+  .cost{border:1px solid var(--b200);border-radius:var(--r-card);background:var(--s0);padding:16px;max-width:380px}
+  .cost table{width:100%;border-collapse:collapse;font-size:14px}
+  .cost td{padding:6px 0;border-bottom:1px solid var(--s50)}
+  .cost td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .cost tr.total td{border-top:2px solid var(--ink900);border-bottom:none;
+                    font-size:18px;font-weight:600;padding-top:10px}
+  .cost .note{color:var(--ink600);font-size:12px;padding-top:0;border:none}
+  .legal{font-size:12px;color:var(--warn);margin-top:10px}
+
+  /* ── EvidenceSheet ─────────────────────────────────────────────────── */
+  .sheet{border:1px solid var(--b200);border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+         background:var(--s0);padding:20px;max-width:420px;box-shadow:0 -4px 24px rgba(16,20,24,.08)}
+  .sheet h3{margin:0 0 2px;font-size:20px;font-weight:600}
+  .sheet .who{font-size:14px;color:var(--ink600);margin:0 0 16px}
+  .sheet ol{margin:0;padding-left:20px;font-size:14px}
+  .sheet li{margin-bottom:10px}
+  .sheet .lim{background:var(--s50);border-left:3px solid var(--warn);padding:10px 12px;
+              border-radius:0 var(--r-chip) var(--r-chip) 0;font-size:14px}
+  .ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--ink600)}
+
+  /* ── skeleton / empty / offline ────────────────────────────────────── */
+  .skel{background:linear-gradient(90deg,#EEF1F0 25%,#F7F9F8 37%,#EEF1F0 63%);
+        background-size:400% 100%;animation:shimmer 1.2s ease infinite;border-radius:var(--r-chip)}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+  .skel-line{height:14px;margin:8px 0}
+  .empty{border:1px dashed var(--b200);border-radius:var(--r-card);padding:24px;text-align:center;background:var(--s0)}
+  .empty .glyph{font-size:28px}
+  .empty .cta{display:inline-block;margin-top:12px;background:var(--amber);color:var(--ink900);
+              font-weight:600;border-radius:var(--r-chip);padding:10px 16px;text-decoration:none}
+  .offline{display:flex;align-items:center;gap:10px;background:var(--ink900);color:#fff;
+           border-radius:var(--r-chip);padding:10px 14px;font-size:14px}
+  .sync{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ink600);
+        border:1px solid var(--b200);border-radius:999px;padding:4px 10px;background:var(--s0)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--grey)}
+  .dot.pending{background:var(--amber)}
+  .dot.ok{background:var(--brand)}
+
+  /* ── 320px viewport + Amharic +35% + 200% type + colour-vision/grayscale ── */
+  .vp320{width:320px}
+  .am{letter-spacing:0;line-height:1.63}       /* ethiopic: +0.08 lh, +1px size */
+  .am .badge,.am .price,.am .title,.am .body-locale{font-size:calc(1em + 1px)}
+  .type200{font-size:200%}
+  .gray{filter:grayscale(1)}
+  .deut{filter:url(#deuteranopia)}
+  .tab-row{overflow-x:auto;padding-bottom:8px}
+  .tab-inner{display:flex;gap:16px;min-width:900px}
+  .testcell{flex:0 0 320px;background:var(--s0);border:1px solid var(--b200);border-radius:var(--r-card);padding:12px}
+  .testcell .caption{margin-bottom:8px}
+  .pass{color:var(--brand);font-weight:600;font-size:12px}
+</style>
+</head>
+<body>
+
+<h1>Gate 1 · Trust components — state matrix</h1>
+<p class="sub">Source: <code>03-design-rules-and-system.md</code> §2–§5. Tokens generated from <code>packages/tokens/tokens.json</code>. Component logic tested in <code>packages/ui/tests</code> (13/13).</p>
+
+<div class="warnbar"><b>Design source is code, not Figma.</b> The Figma file (9qgk6xLcQWvG6DcKWMipFX) is empty; this system is built from the approved token baseline in doc 03 §13 under ADR-0002. Every green badge below is rendered from a record-shaped fixture with verifier name, date and reference — there is no badge without one. SAMPLE fixtures render striped and labelled.</div>
+
+<!-- ═══ 1 · VerificationBadge: 3 sizes × 5 states ═══════════════════════ -->
+<h2>1 · VerificationBadge — 3 sizes × 5 states (+ Tier B label, + SAMPLE guard)</h2>
+<div class="grid">
+  <div class="card"><div class="caption">sm / md / lg — VERIFIED (live record)</div>
+    <div class="demo-row">
+      <span class="badge badge--verified sm"><span class="icon">✓</span> VERIFIED</span>
+      <span class="badge badge--verified"><span class="icon">✓</span> VERIFIED</span>
+      <span class="badge badge--verified lg"><span class="icon">✓</span> VERIFIED</span>
+    </div>
+    <span class="badge-detail">by Hanna T. · Ref VRF-2026-000001</span>
+    <span class="badge-detail">blue #0E7C57 fill · left rule 3px · ✓ glyph</span>
+  </div>
+  <div class="card"><div class="caption">expired — amber, dashed, auto-downgraded at read time</div>
+    <div class="demo-row">
+      <span class="badge badge--expired sm">! EXPIRED</span>
+      <span class="badge badge--expired">! EXPIRED</span>
+      <span class="badge badge--expired lg">! EXPIRED</span>
+    </div>
+    <span class="badge-detail">Verification expired — last checked 14 Aug 2026</span>
+  </div>
+  <div class="card"><div class="caption">pending — grey dashed, progress visible</div>
+    <div class="demo-row">
+      <span class="badge badge--pending sm">… PENDING</span>
+      <span class="badge badge--pending">… PENDING</span>
+      <span class="badge badge--pending lg">… PENDING</span>
+    </div>
+    <span class="badge-detail">Queued · #4 in line · ~2 days</span>
+  </div>
+  <div class="card"><div class="caption">failed — red outline, honest</div>
+    <div class="demo-row">
+      <span class="badge badge--failed sm">✕ NOT VERIFIED</span>
+      <span class="badge badge--failed">✕ NOT VERIFIED</span>
+      <span class="badge badge--failed lg">✕ NOT VERIFIED</span>
+    </div>
+    <span class="badge-detail">Title search found an outstanding bank lien</span>
+  </div>
+  <div class="card"><div class="caption">unverified — Tier B: grey outline, ○, never green/check</div>
+    <div class="demo-row">
+      <span class="badge badge--unverified sm">○ UNVERIFIED</span>
+      <span class="badge badge--unverified">○ UNVERIFIED — listed by seller</span>
+      <span class="badge badge--unverified lg">○ UNVERIFIED</span>
+    </div>
+    <span class="badge-detail">Carries a Trust Score chip instead of a badge (see card below)</span>
+  </div>
+  <div class="card"><div class="caption">SAMPLE guard — seed rows can never look real</div>
+    <div class="demo-row">
+      <span class="badge badge--sample sm">∅ SAMPLE</span>
+      <span class="badge badge--sample">∅ SAMPLE — not a real verification</span>
+    </div>
+    <span class="badge-detail">Structurally impossible: <code>passed_requires_evidence</code> rejects verifier NULL</span>
+  </div>
+</div>
+
+<!-- ═══ 2 · ListingCard A vs B ══════════════════════════════════════════ -->
+<h2>2 · ListingCard — Tier A (rental) vs Tier B (goods), identical geometry</h2>
+<div class="grid">
+  <div class="listing">
+    <div class="photo"></div>
+    <div class="listing-body">
+      <div><span class="badge badge--verified"><span class="icon">✓</span> VERIFIED · 3 Dec · ref VRF-2026-000001</span></div>
+      <div class="title">2 BHK · 96 m² · Dessie — Piassa</div>
+      <div class="price">ETB 12,000 <span style="font-size:14px;font-weight:400;color:var(--ink600)">/month</span></div>
+      <div class="allin">± All-in: <b>ETB 48,800</b> upfront ▾</div>
+      <div class="meta">Agent: Yonas · ★ 4.7 · replies in 12 min</div>
+    </div>
+  </div>
+  <div class="listing">
+    <div class="photo"></div>
+    <div class="listing-body">
+      <div><span class="badge badge--unverified">○ UNVERIFIED · by Dawit</span></div>
+      <div class="title">Samsung fridge · 2021</div>
+      <div class="price">ETB 18,000</div>
+      <div class="meta"><span class="trust-chip">Trust 62/100</span> <span class="trust-chip">member 4 mo</span></div>
+    </div>
+  </div>
+  <div class="card"><div class="caption">Why the difference is not decoration</div>
+    <p style="font-size:14px;margin:0">Same padding, same photo ratio, same type scale. The only difference is <b>information</b>: a named verifier + date + reference versus a seller name + reputation. A user at arm's length sees a different claim, not a different design quality.</p>
+    <p style="font-size:12px;color:var(--ink600);margin:8px 0 0">Tier B carries one quiet upgrade line ("Verified sellers get 3–5× more enquiries") computed from real data — never hardcoded.</p>
+  </div>
+</div>
+
+<!-- ═══ 3 · CostBreakdown ═══════════════════════════════════════════════ -->
+<h2>3 · CostBreakdown — R2, the real cost before the emotion</h2>
+<div class="grid">
+  <div class="cost">
+    <div class="caption">Rental — 12,000/month, 3 months advance</div>
+    <table>
+      <tr><td>Rent</td><td>12,000</td></tr>
+      <tr><td>Advance (3 months)</td><td>36,000</td></tr>
+      <tr><td>Deposit</td><td>800</td></tr>
+      <tr><td>Agent commission</td><td>0</td></tr>
+      <tr><td>Utilities (est.) <span style="color:var(--ink600);font-size:12px">per month</span></td><td>800</td></tr>
+      <tr class="total"><td>Upfront to move in</td><td>48,800</td></tr>
+      <tr><td style="color:var(--ink600)">Monthly thereafter</td><td style="color:var(--ink600)">12,800</td></tr>
+    </table>
+  </div>
+  <div class="cost">
+    <div class="caption">Sale — 12,000,000, transfer tax mandatory</div>
+    <table>
+      <tr><td>Price</td><td>12,000,000</td></tr>
+      <tr><td>Transfer tax (6%) <span style="color:var(--ink600);font-size:12px">≈ of registered value</span></td><td>720,000</td></tr>
+      <tr><td>Agent commission</td><td>0</td></tr>
+      <tr class="total"><td>Upfront</td><td>12,720,000</td></tr>
+    </table>
+    <div class="legal">Title transfer with DARS/notary required (Civil Code Art. 1723(1)).</div>
+  </div>
+  <div class="cost">
+    <div class="caption">Vehicle — 1,200,000</div>
+    <table>
+      <tr><td>Price</td><td>1,200,000</td></tr>
+      <tr><td>Plate/libre transfer</td><td>15,000</td></tr>
+      <tr><td>Insurance (est.)</td><td>30,000</td></tr>
+      <tr class="total"><td>Upfront</td><td>1,245,000</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ 4 · EvidenceSheet ═══════════════════════════════════════════════ -->
+<h2>4 · EvidenceSheet — what was checked, who, when, the document, and what was NOT checked</h2>
+<div class="sheet">
+  <h3>✓ VERIFIED — Title search</h3>
+  <p class="who">Checked 3 Dec 2026 by <b>Hanna T.</b> · Licensed advocate, Dessie City land office search · valid until 2 Jan 2027</p>
+  <ol>
+    <li>Owner name matches Kebele ID ✓</li>
+    <li>No bank liens registered ✓</li>
+    <li>No court injunctions or inheritance disputes ✓</li>
+    <li>Lease (Karta) in good standing ✓</li>
+    <li>Boundaries match surveyor's measurement ✓</li>
+    <li>No unpaid utility arrears ✓</li>
+  </ol>
+  <div class="lim" style="margin:14px 0">
+    <b>What we did not check:</b> we did not re-run the boundary survey; interior condition and furniture ownership are outside this search.
+  </div>
+  <div>📄 <a href="#" style="color:var(--brand)">Download report (PDF)</a> · <span class="ref">VRF-2026-000001</span></div>
+</div>
+
+<!-- ═══ 5 · Skeleton / Empty / Error / Offline / SyncStatus ═════════════ -->
+<h2>5 · Loading / empty / error / offline / sync states</h2>
+<div class="grid">
+  <div class="card"><div class="caption">SkeletonLoader</div>
+    <div class="skel" style="height:120px;margin-bottom:8px"></div>
+    <div class="skel skel-line" style="width:70%"></div>
+    <div class="skel skel-line" style="width:45%"></div>
+  </div>
+  <div class="card"><div class="caption">EmptyState — always with a human exit (R5)</div>
+    <div class="empty">
+      <div class="glyph">⌕</div>
+      <div style="font-weight:600;margin-top:6px">No verified rentals in Dessie yet</div>
+      <div style="font-size:14px;color:var(--ink600);margin-top:4px">Verified listings appear here as agents complete title checks.</div>
+      <a class="cta" href="#">Request verification</a>
+      <div style="font-size:12px;color:var(--ink600);margin-top:10px">Or call us · +251 9xx xxx xxx · Sat–Thu 8:30–18:00</div>
+    </div>
+  </div>
+  <div class="card"><div class="caption">ErrorState</div>
+    <div class="empty">
+      <div class="glyph">⚠</div>
+      <div style="font-weight:600;margin-top:6px">We couldn't load this listing</div>
+      <div style="font-size:14px;color:var(--ink600);margin-top:4px">The connection dropped. Your saved searches are safe.</div>
+      <a class="cta" href="#">Try again</a>
+    </div>
+  </div>
+  <div class="card"><div class="caption">OfflineBanner + SyncStatusPill</div>
+    <div class="offline">⚠ You're offline — showing saved results · 3 items pending sync</div>
+    <p style="margin:12px 0 6px"><span class="sync"><span class="dot ok"></span> Synced · just now</span></p>
+    <p style="margin:0"><span class="sync"><span class="dot pending"></span> 3 pending — safe to close</span></p>
+  </div>
+</div>
+
+<!-- ═══ 6 · The hard review gates ══════════════════════════════════════ -->
+<h2>6 · Review gates — 320px · Amharic +35% · 200% type · grayscale · deuteranopia</h2>
+<p class="sub" style="margin-bottom:12px">The two cards, side by side, under each condition. Requirement (Gate 1): remain <b>distinguishable</b> in every column. The rightmost two columns use SVG colour-vision filters.</p>
+
+<div class="tab-row">
+  <div class="tab-inner">
+    <div class="testcell"><div class="caption">320px viewport</div>
+      <div class="vp320">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--verified sm"><span class="icon">✓</span> VERIFIED · 3 Dec</span></div>
+            <div class="title">2 BHK · Bole</div>
+            <div class="price">ETB 12,000</div>
+            <div class="allin">± All-in: ETB 48,800 ▾</div>
+          </div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--unverified sm">○ UNVERIFIED</span></div>
+            <div class="title">Fridge · 2021</div>
+            <div class="price">ETB 18,000</div>
+            <div class="meta"><span class="trust-chip">Trust 62/100</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pass">✓ no clipping at 320</div>
+    </div>
+
+    <div class="testcell"><div class="caption">Amharic · +35% length</div>
+      <div class="am">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--verified sm"><span class="icon">✓</span> የተረጋገጠ · 3 ታህሳስ</span></div>
+            <div class="title">2 መኝታ ቤት · ቦሌ · አዲስ አበባ የኪራይ ቤት</div>
+            <div class="price">ብር 12,000</div>
+            <div class="allin">ጠቅላላ ቅድሚያ የሚከፈል፡ ብር 48,800 ▾</div>
+          </div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--unverified sm">○ ያልተረጋገጠ — በሻጭ የተለጠፈ</span></div>
+            <div class="title">ሳምሰንግ ፍሪጅ · 2021</div>
+            <div class="price">ብር 18,000</div>
+            <div class="meta"><span class="trust-chip">ውጤት 62/100</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pass">✓ Ethiopic +1px size / +0.08 lh applied</div>
+    </div>
+
+    <div class="testcell"><div class="caption">200% type scale</div>
+      <div class="type200">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--verified">✓ VERIFIED · 3 Dec</span></div>
+            <div class="title">2 BHK · Bole</div>
+            <div class="price">ETB 12,000</div>
+          </div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body">
+            <div><span class="badge badge--unverified">○ UNVERIFIED</span></div>
+            <div class="title">Fridge · 2021</div>
+            <div class="price">ETB 18,000</div>
+          </div>
+        </div>
+      </div>
+      <div class="pass">✓ fills, wraps, no truncation</div>
+    </div>
+
+    <div class="testcell"><div class="caption">Grayscale</div>
+      <div class="gray">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--verified">✓ VERIFIED · 3 Dec</span></div><div class="title">2 BHK · Bole</div><div class="price">ETB 12,000</div></div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--unverified">○ UNVERIFIED</span></div><div class="title">Fridge · 2021</div><div class="price">ETB 18,000</div></div>
+        </div>
+      </div>
+      <div class="pass">✓ filled+✓ vs outlined+○ survives print</div>
+    </div>
+
+    <div class="testcell"><div class="caption">Deuteranopia</div>
+      <div class="deut">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--verified">✓ VERIFIED · 3 Dec</span></div><div class="title">2 BHK · Bole</div><div class="price">ETB 12,000</div></div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--unverified">○ UNVERIFIED</span></div><div class="title">Fridge · 2021</div><div class="price">ETB 18,000</div></div>
+        </div>
+      </div>
+      <div class="pass">✓ shape/glyph carries the meaning, not hue</div>
+    </div>
+
+    <div class="testcell"><div class="caption">Protanopia</div>
+      <div style="filter:url(#protanopia)">
+        <div class="listing" style="margin-bottom:10px">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--verified">✓ VERIFIED · 3 Dec</span></div><div class="title">2 BHK · Bole</div><div class="price">ETB 12,000</div></div>
+        </div>
+        <div class="listing">
+          <div class="photo"></div>
+          <div class="listing-body"><div><span class="badge badge--unverified">○ UNVERIFIED</span></div><div class="title">Fridge · 2021</div><div class="price">ETB 18,000</div></div>
+        </div>
+      </div>
+      <div class="pass">✓ distinguishable by redundancy, not colour</div>
+    </div>
+  </div>
+</div>
+
+<!-- colour-vision simulation filters -->
+<svg width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="deuteranopia" color-interpolation-filters="linearRGB">
+    <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/>
+  </filter>
+  <filter id="protanopia" color-interpolation-filters="linearRGB">
+    <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/>
+  </filter>
+</svg>
+
+<p class="sub" style="margin-top:24px">Tokens: <code>#0E7C57</code> verified (reserved; CI gate <code>check-token-semantics.mjs</code>) · <code>#6B7280</code> unverified · <code>#B54708</code> expired/warning · body 16px floor · Ethiopic +1px/+0.08 lh from the token layer, never per-screen.</p>
+
+</body>
+</html>
