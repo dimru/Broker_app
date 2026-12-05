@@ -58,9 +58,17 @@ jobs:
           # neither PostGIS nor pg_cron present for it. Always version-pin.
           sudo apt-get install -y -qq postgresql-17 postgresql-17-pgtap \
             postgresql-17-postgis-3 postgresql-17-cron postgresql-contrib-17
-          /usr/lib/postgresql/17/bin/pg_config --version
-          test -f /usr/lib/postgresql/17/lib/pg_cron.so
-          test -f /usr/lib/postgresql/17/share/extension/postgis.control
+          # Assert the pieces the suite needs, with every path DERIVED from
+          # pg_config — hard-coded layout guesses are how this job broke before.
+          PGC=/usr/lib/postgresql/17/bin/pg_config
+          $PGC --version
+          for f in "$($PGC --sharedir)/extension/postgis.control" \
+                   "$($PGC --sharedir)/extension/pg_cron.control" \
+                   "$($PGC --pkglibdir)/pg_cron.so" \
+                   "$($PGC --bindir)/initdb"; do
+            test -f "$f" || { echo "::error::missing $f"; exit 1; }
+            echo "ok  $f"
+          done
 
       - name: migrations + pgTAP suite + out-of-band RLS gate
         env:
