@@ -18,10 +18,13 @@ insert into auth.users (id, phone) values
   ('11111111-1111-4111-8111-111111111111', '+251911111111'),
   ('22222222-2222-4222-8222-222222222222', '+251922222222'),
   ('44444444-4444-4444-8444-444444444444', '+251944444444');
-insert into public.users (id, phone, name, roles) values
-  ('11111111-1111-4111-8111-111111111111', '+251911111111', 'User A', '{}'),
-  ('22222222-2222-4222-8222-222222222222', '+251922222222', 'User B', '{}'),
-  ('44444444-4444-4444-8444-444444444444', '+251944444444', 'Hanna T.', array['verifier']);
+-- provision_user() creates the profiles; names/roles are follow-up writes.
+update public.users set name = 'User A'
+ where id = '11111111-1111-4111-8111-111111111111';
+update public.users set name = 'User B'
+ where id = '22222222-2222-4222-8222-222222222222';
+update public.users set name = 'Hanna T.', roles = array['verifier']
+ where id = '44444444-4444-4444-8444-444444444444';
 
 insert into public.listings (id, owner_id, vertical, tier, status, title, price_etb, sub_city, published_at) values
   ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111',

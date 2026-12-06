@@ -32,6 +32,16 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = true
 
+# OTP delivery goes through Africa's Talking (doc 04 §14) via our own Edge
+# Function — none of Supabase's built-in SMS providers is an Ethiopian
+# aggregator, and Ethio Telecom deliverability is a launch requirement.
+# Supabase's built-in providers stay empty on purpose: an accidental fallback
+# to a provider we never tested would look like success in staging.
+# Secrets are set with `supabase secrets set`, never committed.
+[auth.hook.send_sms]
+enabled = true
+uri = "https://qgvbuhmxbcbetymhwyyf.supabase.co/functions/v1/send-sms"
+
 [storage]
 enabled = true
 file_size_limit = "50MiB"

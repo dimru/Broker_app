@@ -17,9 +17,12 @@ select plan(20);
 insert into auth.users (id, phone) values
   ('11111111-1111-4111-8111-111111111111', '+251911111111'),
   ('44444444-4444-4444-8444-444444444444', '+251944444444');
-insert into public.users (id, phone, name, roles) values
-  ('11111111-1111-4111-8111-111111111111', '+251911111111', 'Owner', '{}'),
-  ('44444444-4444-4444-8444-444444444444', '+251944444444', 'Hanna T.', array['verifier']);
+-- profiles come from provision_user(); staff designation is a separate,
+-- service-role write (roles are never self-assigned — ADR 0003).
+update public.users set name = 'Owner'
+ where id = '11111111-1111-4111-8111-111111111111';
+update public.users set name = 'Hanna T.', roles = array['verifier']
+ where id = '44444444-4444-4444-8444-444444444444';
 
 insert into public.listings (id, owner_id, vertical, tier, status, title, price_etb, sub_city, lease_years_remaining) values
   ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',

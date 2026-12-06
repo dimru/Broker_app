@@ -5,9 +5,7 @@ select set_config('request.jwt.claim.sub', '', false);
 insert into auth.users (id, phone) values
   ('11111111-1111-4111-8111-111111111111', '+251911111111')
 on conflict (id) do nothing;
-insert into public.users (id, phone) values
-  ('11111111-1111-4111-8111-111111111111', '+251911111111')
-on conflict (id) do nothing;
+-- profile provisioning is the trigger's job (ADR 0003)
 
 insert into public.listings (id, owner_id, vertical, tier, status, title, price_etb, sub_city, published_at, lease_years_remaining)
 values ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111',

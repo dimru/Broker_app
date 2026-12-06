@@ -17,9 +17,9 @@ select plan(11);
 insert into auth.users (id, phone) values
   ('11111111-1111-4111-8111-111111111111', '+251911111111'),
   ('22222222-2222-4222-8222-222222222222', '+251922222222');
-insert into public.users (id, phone) values
-  ('11111111-1111-4111-8111-111111111111', '+251911111111'),
-  ('22222222-2222-4222-8222-222222222222', '+251922222222');
+-- profiles are created by provision_user() (ADR 0003) — no hand insert, or the
+-- unique phone index would collide and the test would be asserting on a
+-- fixture that diverges from the real signup path.
 
 insert into public.listings (id, owner_id, vertical, tier, status, title, price_etb, sub_city, lease_years_remaining)
 values ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',

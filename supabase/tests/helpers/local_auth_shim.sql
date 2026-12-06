@@ -19,11 +19,17 @@ end $$;
 
 create schema if not exists auth;
 
+-- Mirrors the GoTrue columns our migrations actually touch. phone_confirmed_at
+-- is NULL at OTP *request* time and set only when the code is entered — the
+-- identity layer (0009) depends on that distinction, so the shim must have it.
 create table if not exists auth.users (
   id                 uuid primary key default gen_random_uuid(),
   phone              text unique,
+  phone_confirmed_at timestamptz,
   email              text unique,
+  email_confirmed_at timestamptz,
   raw_app_meta_data  jsonb not null default '{}'::jsonb,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at         timestamptz not null default now()
 );
 

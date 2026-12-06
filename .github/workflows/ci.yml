@@ -80,6 +80,7 @@ jobs:
         run: |
           bash scripts/run-db-tests.sh
           bash scripts/check-rls.sh
+          bash scripts/check-privileges.sh
 
       - name: server log (always)
         if: always()
