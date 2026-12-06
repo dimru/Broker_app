@@ -46,6 +46,38 @@ Deno.serve(async (req) => {
     return new Response("method not allowed", { status: 405 });
   }
 
+  // ── Caller authentication, before anything else ────────────────────────────
+  // Deployed with verify_jwt=false because GoTrue calls this server-to-server;
+  // without a shared secret it would be a public "send an SMS to any number"
+  // endpoint — SMS pumping fraud paid for by us.
+  //
+  // Order matters: a MISSING secret must still 401 every caller rather than
+  // short-circuit with a configuration error. Otherwise the endpoint announces
+  // its state to strangers and — as I found the hard way — the auth path cannot
+  // be exercised before the secret exists, so an ordering bug here would stay
+  // invisible until the day the keys were installed.
+  const hookSecret = Deno.env.get("SMS_HOOK_SECRET");
+  const auth = req.headers.get("authorization") ?? "";
+  const presented = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+
+  if (!hookSecret) {
+    console.error("send-sms: SMS_HOOK_SECRET not configured — rejecting all callers");
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401, headers: { "content-type": "application/json" },
+    });
+  }
+
+  let mismatch = presented.length !== hookSecret.length ? 1 : 0;
+  for (let i = 0; i < hookSecret.length; i++) {
+    mismatch |= (presented.charCodeAt(i) ?? 0) ^ hookSecret.charCodeAt(i);
+  }
+  if (mismatch !== 0) {
+    console.error("send-sms: caller secret mismatch");
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401, headers: { "content-type": "application/json" },
+    });
+  }
+
   const apiKey = Deno.env.get("AT_API_KEY");
   const username = Deno.env.get("AT_USERNAME");
   const senderId = Deno.env.get("AT_SENDER_ID");
