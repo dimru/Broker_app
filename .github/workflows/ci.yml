@@ -101,6 +101,8 @@ jobs:
         run: node scripts/generate-tokens.mjs --check
       - name: trust component logic tests (badge rules + money)
         run: node --test packages/ui/tests/
+      - name: SMS adapter tests (segment budget, signature, E.164)
+        run: node --test supabase/functions/send-sms/providers.test.mjs
 
   hygiene:
     name: repo hygiene
