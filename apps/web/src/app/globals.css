@@ -1029,7 +1029,11 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 /* Stirred by scrolling: speed and brightness are borrowed from --stir, which
  * decays to 0 on its own. When it is 0 the smoke drifts at its resting pace and
  * nothing extra is running. */
-.smoke-plate { position: relative; }
+/* The plate fills its parent and must CLAIM the parent's height itself: an
+ * absolutely-positioned SVG inside a height-less block collapses to 0 and paints
+ * nothing, which is exactly how the smoke disappeared once. min-height here is
+ * the load-bearing rule, not duplication. */
+.smoke-plate { position: relative; min-height: 210px; }
 .smoke {
   /* No filter at rest — the settled page composites nothing extra. */
   transition: filter 240ms cubic-bezier(0.2, 0, 0, 1);
