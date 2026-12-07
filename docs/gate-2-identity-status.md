@@ -1,6 +1,6 @@
 # Gate 2 · Identity & OTP — status
 
-Date: 2026-12-05 · HEAD `d314065` (ADR 0004 accepted; send_sms hook on Standard Webhooks) · live project `qgvbuhmxbcbetymhwyyf`
+Date: 2026-12-05 · HEAD `5666d93` · live project `qgvbuhmxbcbetymhwyyf` (now treated as **staging**, ADR 0005)
 
 ## What is VERIFIED (ran, observed, reproducible)
 
@@ -20,6 +20,15 @@ Date: 2026-12-05 · HEAD `d314065` (ADR 0004 accepted; send_sms hook on Standard
 
 Totals: **98 pgTAP + 8 RLS + 25 privilege = 131 assertions**, all green locally; CI green 4/4.
 
+## Owner decisions of 2026-12-05
+
+| Asked | Answer | Consequence |
+|---|---|---|
+| `SMSHUB_API_KEY` | **leave blank for now** | The function authenticates and returns `502 sms_not_configured`. Correct, safe, and honest — but **no SMS can be delivered**. |
+| `sms_otp_exp` 60 → 300 s | **keep 60 s** | Accepted risk, recorded above. The copy never states an expiry, so it cannot lie to a user. |
+| AT sender-ID lead time | **owner will handle** | Fallback path stays unavailable until registered; SMSHub's shared sender covers launch. |
+| Gate 3 sequencing | **delegated** | ADR 0005: read side first. Gate 3 has started; see below. |
+
 ## What is BUILT but NOT yet proven (and why)
 
 1. **Real SMS delivery.** Provider chosen: **SMSHub** (ADR 0004, accepted). No SMS has
@@ -32,12 +41,13 @@ Totals: **98 pgTAP + 8 RLS + 25 privilege = 131 assertions**, all green locally;
    The hook secret is `SMS_HOOK_SECRETS` (pipe-delimited `v1,whsec_…`, supports rotation);
    the legacy `SMS_HOOK_SECRET` name is still read. The deployed secret must be the **same
    string** the auth hook signs with — a mismatch is indistinguishable from a wrong password.
-2. **The hook must be enabled with the matching secret.** The management connector can
-   store `SMS_HOOK_SECRETS` (done, then the throwaway test value was deleted); it cannot
-   flip `hook_send_sms_enabled`, which requires the CLI/dashboard step. Until the hook is
-   enabled **with the production secret**, Supabase routes OTPs to its built-in SMS
-   provider — which has **no credentials configured** — so **phone OTP cannot currently
-   deliver a code in production.** This remains the one open Gate 2 blocker.
+2. **The hook still needs enabling, and this is the only remaining Gate 2 blocker.**
+   The management connector can store `SMS_HOOK_SECRETS` (it did, and the throwaway test
+   value was deleted afterwards), but it cannot flip `hook_send_sms_enabled`. Until the
+   hook is enabled **with the production secret**, Supabase routes OTPs to its built-in
+   provider, which has **no credentials** — so phone OTP cannot deliver a code.
+   Two owner actions close it: set `SMSHUB_API_KEY` and enable the hook with a
+   `v1,whsec_…` secret that **exactly matches** the one the function holds.
    Exactly what the owner runs (nothing else is missing):
    ```
    supabase secrets set SMSHUB_API_KEY=sk_live_… SMS_HOOK_SECRETS='v1,whsec_…'
