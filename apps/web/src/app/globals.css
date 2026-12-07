@@ -1029,7 +1029,7 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 /* Stirred by scrolling: speed and brightness are borrowed from --stir, which
  * decays to 0 on its own. When it is 0 the smoke drifts at its resting pace and
  * nothing extra is running. */
-.smoke-plate { position: relative; min-height: 210px; }
+.smoke-plate { position: relative; }
 .smoke {
   /* No filter at rest — the settled page composites nothing extra. */
   transition: filter 240ms cubic-bezier(0.2, 0, 0, 1);
@@ -1104,11 +1104,6 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 0 var(--page-pad) var(--space-6);
-}
-
-/* A card's lower sheet gets a hint of the weave so the depth has a material. */
-.grid > li::before {
-  background-image: linear-gradient(180deg, var(--surface-0), var(--surface-0));
 }
 
 @media (prefers-reduced-motion: reduce) {
