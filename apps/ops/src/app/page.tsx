@@ -34,7 +34,7 @@ export default function QueuePage() {
         </p>
         <p className="notice">
           This page is intentionally <strong>not deployable</strong> until auth is wired:
-          see <code>docs/gate-4-ops-console.md</code> §Why this cannot ship without auth.
+          see <code>docs/gate-4-ops-console.md</code> — section "Why this cannot ship without auth".
         </p>
       </div>
 
