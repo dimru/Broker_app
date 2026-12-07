@@ -6,7 +6,12 @@ name: deploy-web
 # from Actions keeps the same property (green tests before a live deploy) without it.
 #
 # Setup (owner, once): add VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID as repo
-# secrets. Until then this workflow skips cleanly instead of failing red.
+# secrets. Until then this workflow skips cleanly instead of failing red — which it
+# demonstrably did on the first two attempts, for reasons recorded in the history:
+#   · setup-node's `cache: pnpm` POST step fails with no lockfile even when every
+#     later step is skipped (fixed: no cache option; nothing is installed unless
+#     the deploy actually proceeds)
+#   · a creds gate whose step was removed leaves `steps.creds` undefined
 
 on:
   workflow_run:
@@ -23,37 +28,38 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    env:
+      READY: ${{ secrets.VERCEL_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 1 }
 
-      - name: gate — tests must be green on this sha
+      - name: gate — what are we deploying?
         run: |
-          # workflow_run can race ahead of the check; assert the sha explicitly.
           echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}"
           echo "ci conclusion=${{ github.event.workflow_run.conclusion || 'manual dispatch' }}"
+          echo "deploy credentials present: $READY"
 
-      - uses: pnpm/action-setup@v4
-        with: { version: 9.15.0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-
-      - name: are deploy credentials configured?
-        id: creds
+      - name: say why nothing happens when unconfigured
+        if: env.READY == 'false'
         run: |
-          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::VERCEL_TOKEN not set — skipping deploy (see docs/gate-3-deploy.md)"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+          echo "::notice::VERCEL_TOKEN is not set — skipping deploy."
+          echo "Add VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID to enable it."
+          echo "See docs/gate-3-deploy.md."
+
+      - uses: actions/setup-node@v4
+        if: env.READY == 'true'
+        with: { node-version: 20 }
 
       - name: install
-        if: steps.creds.outputs.ready == 'true'
-        run: pnpm install --frozen-lockfile
+        if: env.READY == 'true'
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          pnpm install --frozen-lockfile
 
       - name: deploy production
-        if: steps.creds.outputs.ready == 'true'
+        if: env.READY == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -61,13 +67,13 @@ jobs:
         run: npx -y vercel@latest deploy --prod --yes --cwd apps/web --token "$VERCEL_TOKEN"
 
       - name: smoke test the alias
-        if: steps.creds.outputs.ready == 'true'
+        if: env.READY == 'true'
         run: |
           set -e
           for path in / /browse "/listing/00000000-0000-4000-8000-000000000000"; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://wollonet-web.vercel.app$path")
             echo "$path → $code"
           done
-          # A missing listing must be 404, not 500 — that is the failure mode the
-          # badge rule is most likely to introduce.
+          # A missing listing must be 404, not 500 — that is the failure mode a
+          # badge-rule regression is most likely to introduce.
           test "$(curl -s -o /dev/null -w '%{http_code}' 'https://wollonet-web.vercel.app/listing/00000000-0000-4000-8000-000000000000')" = "404"
