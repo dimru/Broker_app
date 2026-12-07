@@ -7,6 +7,7 @@
 
 import { serverClient } from "./supabase";
 import {
+  allInCost,
   reconcileBadge,
   type BadgeEvidence,
   type ListingCardModel,
@@ -38,6 +39,26 @@ const EVIDENCE_COLUMNS = [
   "expires_at",
   "reference_no",
   "type",
+].join(", ");
+
+/**
+ * The evidence sheet needs more than the badge does: what was checked, what was
+ * NOT checked, and what the check cost. Selected separately so the browse query
+ * (one row per card) stays as small as possible.
+ */
+const SHEET_COLUMNS = [
+  "status",
+  "assigned_to_name_snapshot",
+  "performed_at",
+  "expires_at",
+  "reference_no",
+  "type",
+  "checklist",
+  "limitations",
+  "report_url",
+  "cost_etb",
+  "subject_type",
+  "subject_id",
 ].join(", ");
 
 export interface BrowseFilters {
@@ -127,6 +148,7 @@ async function attachBadges(rows: ListingRow[]): Promise<ListingCardModel[]> {
 
   return rows.map((r) => {
     const { badge, issue } = reconcileBadge(r, r.verification_ref ? byRef.get(r.verification_ref) ?? null : null);
+    const a = (r.attributes ?? {}) as Record<string, unknown>;
     return {
       id: r.id,
       vertical: r.vertical,
@@ -136,20 +158,41 @@ async function attachBadges(rows: ListingRow[]): Promise<ListingCardModel[]> {
       subCity: r.sub_city,
       badge,
       badgeIssue: issue,
+      allIn: allInCost(r),
+      bedrooms: typeof a.bedrooms === "number" ? a.bedrooms : null,
+      furnished: typeof a.furnished === "boolean" ? a.furnished : null,
+      leaseYearsRemaining: r.lease_years_remaining,
+      description: r.description,
     };
   });
 }
 
+/** A checklist finding, as stored inside the verification row. */
+export interface Finding {
+  item: string;
+  result: "pass" | "fail" | "na";
+  note?: string;
+}
+
+export interface EvidenceSheet extends BadgeEvidence {
+  checklist: Finding[] | null;
+  limitations: { limitation: string }[] | null;
+  report_url: string | null;
+  cost_etb: number | null;
+  subject_type: string | null;
+  subject_id: string | null;
+}
+
 /** The evidence sheet: the full verification row behind a badge, or null. */
-export async function getEvidence(referenceNo: string): Promise<BadgeEvidence | null> {
+export async function getEvidence(referenceNo: string): Promise<EvidenceSheet | null> {
   const sb = serverClient();
   if (!sb) return null;
   const { data, error } = await sb
     .from("verifications")
-    .select(EVIDENCE_COLUMNS)
+    .select(SHEET_COLUMNS)
     .eq("reference_no", referenceNo)
     .eq("status", "passed")
     .maybeSingle();
   if (error || !data) return null;
-  return data as unknown as BadgeEvidence;
+  return data as unknown as EvidenceSheet;
 }

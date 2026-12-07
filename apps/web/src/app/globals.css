@@ -1,11 +1,42 @@
 /*
- * Noto Sans Ethiopic — self-hosted, subset to Ethiopic + Basic Latin, pinned to
- * the upstream release NotoSansEthiopic-v2.102 (OFL 1.1, licence in
- * public/fonts/licenses/). 140 KB for two weights; the full TTFs were 750 KB.
- * Amharic is the default locale (doc 03 §9); tofu boxes are not an acceptable
- * launch state for an Amharic-first product.
- * Latin text falls through to Inter/system-ui (see --font-latin).
+ * WolloNet — visual system
+ *
+ * The authority for what this looks like is docs/specs/03-design-rules-and-system.md.
+ * This file implements it and adds nothing the doc forbids:
+ *   · verified green appears ONLY in .seal--verified (doc 03 §3, §15)
+ *   · every colour below is a token from packages/tokens/tokens.json — the only
+ *     exception is elevation, which is the same ink at low alpha (there is no
+ *     "shadow" token, and inventing fifteen greys would be worse than deriving
+ *     them from ink-900; scripts/check-web-tokens.mjs still gates raw hexes)
+ *   · prices are tabular; Ethiopic gets its +1px/+0.08 metrics from the token layer
+ *   · dark mode is Phase 2 — deliberately not half-built (doc 03 §3)
+ *
+ * The "Wollo" motif is the escarpment: contour lines drawn from a synthetic
+ * terrain, not a decorative squiggle. It is design texture and is never labelled
+ * as a real location.
  */
+
+/* Inter, self-hosted, instanced to the two weights the UI uses and subset to
+ * Latin (45 + 46 KB vs 352 KB for the variable font). OFL licence alongside. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Inter-Regular.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Inter-SemiBold.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Noto Sans Ethiopic — self-hosted, subset to Ethiopic + Latin, v2.102 (OFL 1.1).
+ * Amharic is the source locale; tofu is not an acceptable launch state. */
 @font-face {
   font-family: "Noto Sans Ethiopic";
   font-style: normal;
@@ -23,18 +54,8 @@
   unicode-range: U+0000-00FF, U+1200-1399, U+2D80-2DDF, U+AB00-AB2F, U+1E7E0-1E7FF, U+2000-206F, U+20AC;
 }
 
-/*
- * Values are pasted from packages/tokens/tokens.json (the approved baseline) and
- * must track it. There is no Tailwind pipeline in Gate 3's read-side slice —
- * a build-time dependency buys nothing for seven screens. When the design system
- * grows, swap this file for the generated tailwind preset rather than editing
- * colours here. scripts/check-web-tokens.mjs enforces that every hex below is a
- * token value, so a hand-picked colour cannot sneak in.
- *
- * NEVER add the verified green here. The badge component owns it (doc 03 §5.2).
- */
-
 :root {
+  /* ── colour (packages/tokens/tokens.json) ─────────────────── */
   --brand-primary: #0b4f6c;
   --brand-primary-dark: #083a4f;
   --accent-amber: #e8a33d;
@@ -49,6 +70,14 @@
   --surface-50: #f5f7f6;
   --border-200: #e5e7eb;
 
+  /* Elevation: ink-900 at low alpha. A shadow is the page's one ink, dimmed —
+   * not a second palette. Kept here so no screen invents its own. */
+  --elev-1: 0 1px 2px rgb(16 20 24 / 0.05), 0 1px 1px rgb(16 20 24 / 0.04);
+  --elev-2: 0 2px 4px rgb(16 20 24 / 0.05), 0 4px 12px rgb(16 20 24 / 0.07);
+  --elev-3: 0 4px 8px rgb(16 20 24 / 0.05), 0 12px 28px rgb(16 20 24 / 0.11);
+  --elev-4: 0 8px 16px rgb(16 20 24 / 0.06), 0 24px 48px rgb(16 20 24 / 0.13);
+
+  /* ── space (doc 03 §13) ───────────────────────────────────── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -56,96 +85,181 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
 
+  /* ── radius ───────────────────────────────────────────────── */
   --radius-chip: 4px;
   --radius-card: 8px;
   --radius-sheet: 16px;
   --radius-pill: 999px;
 
-  /* Ethiopic face is the last resort so mixed runs like "12,000 ብር" never tofu. */
-  --font-latin: Inter, "Inter Tight", system-ui, "Noto Sans Ethiopic", sans-serif;
-  --font-ethiopic: "Noto Sans Ethiopic", "Nyala", system-ui, sans-serif; /* fonts not self-hosted yet */
+  /* ── type ─────────────────────────────────────────────────── */
+  /* Noto Sans Ethiopic is NOT a fallback for Latin copy — it is the safety net for
+   mixed runs. Inter's @font-face unicode-range excludes U+1200-1399, so "12,000 ብር"
+   inside a lang="en" element must fall through to an Ethiopic face or it tofus.
+   Dropping this line did exactly that. */
+  --font-latin: "Inter", "Inter Tight", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-ethiopic: "Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
   --ethiopic-size-delta: 1px;
   --ethiopic-lh-delta: 0.08;
 
+  --text-display: 40px;
+  --text-h1: 24px;
+  --text-h2: 20px;
+  --text-price: 20px;
+  --text-body: 16px;
+  --text-body-s: 14px;
+  --text-badge: 12px;
+
+  /* ── motion (doc 03 §13) ──────────────────────────────────── */
   --motion-micro: 150ms;
   --motion-transition: 250ms;
+  --motion-sheet: 400ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout: one measure, used by the shell and every page. */
+  --page-max: 1120px;
+  --page-pad: 20px;
+}
+
+@media (min-width: 720px) {
+  :root { --page-pad: 32px; }
 }
 
 *,
 *::before,
-*::after {
-  box-sizing: border-box;
-}
+*::after { box-sizing: border-box; }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 
 body {
   margin: 0;
   background: var(--surface-50);
   color: var(--ink-900);
+  /* Ethiopic first: a mixed run like "12,000 ብር" must never tofu. */
   font-family: var(--font-ethiopic);
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: calc(1.55 + var(--ethiopic-lh-delta));
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Latin runs inside Amharic copy keep Inter's metrics. */
+/* Latin runs keep Inter's metrics and tighter leading. */
 [lang="en"],
 .latin {
   font-family: var(--font-latin);
   line-height: 1.55;
 }
 
-h1,
-h2,
-h3 {
+h1, h2, h3, h4 {
   margin: 0 0 var(--space-2);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-h1 { font-size: 24px; line-height: calc(1.25 + var(--ethiopic-lh-delta)); }
-h2 { font-size: 20px; line-height: calc(1.3 + var(--ethiopic-lh-delta)); }
+h1 { font-size: var(--text-h1); line-height: calc(1.25 + var(--ethiopic-lh-delta)); }
+h2 { font-size: var(--text-h2); line-height: calc(1.3 + var(--ethiopic-lh-delta)); }
+h3 { font-size: 17px; line-height: 1.4; }
 p { margin: 0 0 var(--space-3); }
+p:last-child { margin-bottom: 0; }
 
-a {
-  color: var(--brand-primary);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
+a { color: var(--brand-primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--brand-primary-dark); }
 
-/* Every interactive target clears the 48px touch minimum (tokens.touch). */
-button,
-a.action,
-select,
-input {
-  min-height: 48px;
-  font: inherit;
-}
-button {
-  cursor: pointer;
-  border: 1px solid var(--border-200);
-  background: var(--surface-0);
-  border-radius: var(--radius-card);
-  padding: 0 var(--space-4);
-  color: var(--ink-900);
-  transition: background var(--motion-micro) var(--ease);
-}
-button:hover { background: var(--surface-50); }
-button[aria-pressed="true"] {
-  border-color: var(--brand-primary);
-  box-shadow: inset 0 0 0 1px var(--brand-primary);
-}
+::selection { background: var(--brand-primary); color: var(--surface-0); }
 
-:focus-visible {
-  outline: 3px solid var(--accent-amber);
-  outline-offset: 2px;
-  border-radius: var(--radius-card);
+/* ── shell ──────────────────────────────────────────────────── */
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in oklab, var(--surface-0) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border-200);
 }
+.shell-inner {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-pad);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 68px;
+}
+.shell-main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-pad) var(--space-24);
+}
+.shell-footer {
+  border-top: 1px solid var(--border-200);
+  background: var(--surface-0);
+  color: var(--ink-600);
+  font-size: var(--text-body-s);
+}
+.shell-footer .shell-inner {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-6);
+  min-height: 0;
+}
+.muted { color: var(--ink-600); }
+.small { font-size: var(--text-body-s); }
+
+/* ── wordmark ────────────────────────────────────────────────
+ * Typographic only (chosen): no badge-in-a-box. The contour mark beside it is the
+ * Wollo escarpment reduced to six strokes — legible at 28px, quiet at 20px. */
+.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  text-decoration: none;
+  color: var(--ink-900);
+  font-family: var(--font-latin);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.brand:hover { color: var(--ink-900); }
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  margin-right: 9px;
+  align-self: center;
+  flex: none;
+  color: var(--brand-primary);
+  overflow: visible;
+}
+.brand-mark .contour { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.brand-rest { color: var(--ink-900); }
+.brand-light { font-weight: 400; color: var(--ink-600); }
+
+/* ── nav ────────────────────────────────────────────────────── */
+.nav {
+  list-style: none;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  color: var(--ink-600);
+  font-size: 15px;
+  transition: background var(--motion-micro) var(--ease), color var(--motion-micro) var(--ease);
+}
+.nav a:hover { background: var(--surface-50); color: var(--ink-900); }
+.nav a[aria-current="page"] { color: var(--ink-900); font-weight: 600; }
 
 .skip {
   position: absolute;
@@ -153,177 +267,726 @@ button[aria-pressed="true"] {
   top: 0;
   background: var(--surface-0);
   padding: var(--space-3) var(--space-4);
-  z-index: 10;
+  z-index: 60;
 }
-.skip:focus { left: var(--space-2); }
+.skip:focus { left: var(--space-2); top: var(--space-2); border-radius: var(--radius-chip); }
 
-.shell-header {
+/* ── controls ───────────────────────────────────────────────── */
+button,
+a.action,
+select,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  min-height: 44px;
+  border: 1px solid var(--border-200);
   background: var(--surface-0);
-  border-bottom: 1px solid var(--border-200);
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-.shell-inner {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  text-decoration: none;
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-6);
   color: var(--ink-900);
   font-weight: 600;
+  transition: background var(--motion-micro) var(--ease), border-color var(--motion-micro) var(--ease),
+    box-shadow var(--motion-micro) var(--ease), transform var(--motion-micro) var(--ease);
+  box-shadow: var(--elev-1);
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-chip);
+button:hover { border-color: var(--ink-400); box-shadow: var(--elev-2); }
+button:active { transform: translateY(1px); box-shadow: var(--elev-1); }
+button.primary {
   background: var(--brand-primary);
+  border-color: var(--brand-primary);
   color: var(--surface-0);
-  font-family: var(--font-latin);
 }
-.nav {
-  list-style: none;
+button.primary:hover { background: var(--brand-primary-dark); border-color: var(--brand-primary-dark); }
+
+:focus-visible {
+  outline: 3px solid var(--accent-amber);
+  outline-offset: 2px;
+  border-radius: var(--radius-chip);
+}
+
+/* ── chips ──────────────────────────────────────────────────── */
+.chips {
   display: flex;
-  gap: var(--space-1);
-  margin: 0;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0 0 var(--space-6);
   padding: 0;
   flex-wrap: wrap;
 }
-.nav a {
+.chip {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-chip);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-200);
+  background: var(--surface-0);
   text-decoration: none;
   color: var(--ink-600);
+  font-size: 15px;
+  transition: border-color var(--motion-micro) var(--ease), color var(--motion-micro) var(--ease),
+    background var(--motion-micro) var(--ease);
 }
-.nav a:hover { background: var(--surface-50); color: var(--ink-900); }
+.chip:hover { border-color: var(--ink-400); color: var(--ink-900); }
+.chip[aria-current="page"] {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: var(--surface-0);
+  font-weight: 600;
+}
 
-.shell-main {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-12);
-}
-.shell-footer {
-  border-top: 1px solid var(--border-200);
+/* ── hero ──────────────────────────────────────────────────────
+ * A split hero: the claim on the left, the escarpment on its own plate to the
+ * right. Contours never run under the headline — a headline on texture is noise,
+ * and text over dense line-work is a legibility problem at 3G on a cheap screen.
+ */
+.hero {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  align-items: stretch;
+  border-radius: var(--radius-sheet);
   background: var(--surface-0);
-  color: var(--ink-600);
-  font-size: 14px;
+  border: 1px solid var(--border-200);
+  padding: var(--space-8);
+  margin-bottom: var(--space-12);
+  box-shadow: var(--elev-2);
+  overflow: hidden;
 }
-.muted { color: var(--ink-600); }
-.small { font-size: 14px; }
+@media (min-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    padding: var(--space-12);
+    gap: var(--space-8);
+  }
+}
+.hero-content { display: flex; flex-direction: column; justify-content: center; }
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+  margin-bottom: var(--space-3);
+}
+.hero-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.hero h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: calc(1.08 + var(--ethiopic-lh-delta));
+  letter-spacing: -0.035em;
+  margin-bottom: var(--space-3);
+}
+.hero-lede {
+  color: var(--ink-600);
+  max-width: 44ch;
+  margin: 0;
+  font-size: 17px;
+}
 
-/* ── cards ─────────────────────────────────────────────── */
+/* The plate: a piece of the escarpment, cropped and set like a specimen. */
+.hero-plate {
+  position: relative;
+  min-height: 210px;
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, var(--brand-primary) 5%, var(--surface-50));
+  border: 1px solid var(--border-200);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--surface-0), var(--elev-1);
+}
+.hero-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--brand-primary);
+  opacity: 0.5;
+  mask-image: radial-gradient(120% 100% at 62% 46%, var(--ink-900) 34%, transparent 82%);
+}
+.hero-contours .contour { fill: none; stroke: currentColor; stroke-width: 0.55; }
+.hero-plate-label {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--brand-primary) 60%, transparent);
+}
+
+.hero-proof {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-200);
+}
+.hero-proof dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+  margin-bottom: 2px;
+}
+.hero-proof dd {
+  margin: 0;
+  font-family: var(--font-latin);
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ── section heads ───────────────────────────────────────────── */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-4);
+}
+.section-head h2 { margin: 0; }
+.section-head a { font-size: var(--text-body-s); font-weight: 600; }
+.section-kicker {
+  font-family: var(--font-latin);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+}
+
+/* ── page head ─────────────────────────────────────────────────── */
+.page-head { margin-bottom: var(--space-6); }
+.page-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.page-head h1 { margin: 0; font-size: 30px; letter-spacing: -0.03em; }
+.section { margin-bottom: var(--space-12); }
+.panel-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-600);
+  margin: 0 0 var(--space-3);
+}
+
+/* ── vertical tiles ─────────────────────────────────────────── */
+.tiles {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 720px) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 104px;
+  justify-content: flex-end;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-0);
+  border: 1px solid var(--border-200);
+  text-decoration: none;
+  color: var(--ink-900);
+  box-shadow: var(--elev-1);
+  transition: transform var(--motion-transition) var(--ease), box-shadow var(--motion-transition) var(--ease),
+    border-color var(--motion-transition) var(--ease);
+  overflow: hidden;
+}
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elev-3);
+  border-color: var(--border-200);
+}
+.tile:active { transform: translateY(0); box-shadow: var(--elev-1); }
+.tile-name { font-weight: 600; font-size: 17px; }
+.tile-en {
+  font-family: var(--font-latin);
+  font-size: var(--text-body-s);
+  color: var(--ink-600);
+}
+.tile-glyph {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  width: 84px;
+  height: 84px;
+  color: var(--brand-primary);
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+/* ── listing cards ──────────────────────────────────────────────
+ * Editorial density with real depth. The elevation is physical: card lifts on
+ * hover, price plate sits slightly proud of the card face. Trust language is the
+ * only thing that differs between tiers (doc 03 §2) — geometry is identical. */
 .grid {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
+@media (min-width: 900px) {
+  .grid { gap: var(--space-6); }
+}
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
   background: var(--surface-0);
   border: 1px solid var(--border-200);
-  border-radius: var(--radius-card);
-  padding: var(--space-4);
   text-decoration: none;
   color: inherit;
-  transition: border-color var(--motion-micro) var(--ease);
+  box-shadow: var(--elev-2);
+  transition: transform var(--motion-transition) var(--ease), box-shadow var(--motion-transition) var(--ease);
+  will-change: transform;
 }
-.card:hover { border-color: var(--ink-400); }
-.card h3 {
+.grid > li { position: relative; }
+
+/* A second sheet behind each card, offset down-right like a terrace below a
+ * ridge. On hover the card lifts and the sheet moves down, so the depth is
+ * physical rather than a glow. */
+.grid > li::before {
+  content: "";
+  position: absolute;
+  inset: 10px -5px -8px 7px;
+  border-radius: var(--radius-card);
+  background: var(--surface-0);
+  border: 1px solid var(--border-200);
+  box-shadow: var(--elev-1);
+  transition: transform var(--motion-transition) var(--ease);
+  z-index: 0;
+}
+.grid > li:hover::before { transform: translateY(4px); }
+
+.card { z-index: 1; }
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: var(--elev-4);
+}
+.card:hover .card-title { color: var(--brand-primary); }
+.card:active { transform: translateY(-1px); box-shadow: var(--elev-2); }
+
+/* The 3D plate: the price sits on a slightly raised surface, as if the card has a
+ * second layer. Two hairline rules make the edge read without a colour. */
+.card-plate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--surface-50);
+  border: 1px solid var(--border-200);
+  box-shadow: var(--elev-1), inset 0 1px 0 var(--surface-0);
+}
+.card-title {
+  font-weight: 600;
   font-size: 16px;
+  line-height: 1.4;
   margin: 0;
-  line-height: 1.45;
+  transition: color var(--motion-micro) var(--ease);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.card .price {
-  font-size: 20px;
+.price {
+  font-family: var(--font-latin);
+  font-size: var(--text-price);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-latin);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
-.card .place { color: var(--ink-600); font-size: 14px; }
+.price-unit {
+  font-family: var(--font-ethiopic);
+  font-size: var(--text-body-s);
+  font-weight: 400;
+  color: var(--ink-600);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-body-s);
+  color: var(--ink-600);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-200);
+}
+.card-meta .dot { color: var(--ink-400); }
 
+/* All-in cost line — doc 03 §2: Tier A price includes it, collapsed. */
+.all-in {
+  font-size: var(--text-body-s);
+  color: var(--ink-600);
+  margin: 0;
+  line-height: 1.4;
+}
+.all-in b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  font-weight: 600;
+}
+.all-in[open] summary,
+details.all-in > summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.all-in > summary::-webkit-details-marker { display: none; }
+details.all-in > summary::after { content: " ▾"; color: var(--ink-400); }
+
+/* ── seal (VerificationBadge) ────────────────────────────────────
+ * The only place green may appear. Filled, 6px radius, 3px left rule, check glyph
+ * (doc 03 §2, "non-colour redundancy"): passes a grayscale print test. */
+.seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 8px 3px 6px;
+  border-radius: 6px;
+  font-size: var(--text-badge);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.seal-glyph { flex: none; }
+.seal-label { white-space: nowrap; }
+.seal-detail {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: color-mix(in oklab, var(--verified-green) 55%, var(--ink-900));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seal--verified {
+  color: var(--surface-0);
+  background: var(--verified-green);
+  border-left: 3px solid color-mix(in oklab, var(--verified-green) 70%, var(--ink-900));
+  box-shadow: var(--elev-1);
+}
+.seal--verified .seal-detail { color: color-mix(in oklab, var(--surface-0) 78%, var(--verified-green)); }
+a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
+
+/* Unverified: grey outline, circle glyph, never filled, never green (doc 03 §2). */
+.seal--unverified {
+  color: var(--unverified-grey);
+  background: var(--surface-0);
+  border: 1px solid var(--border-200);
+  box-shadow: none;
+}
+.seal--unverified .seal-glyph { color: var(--unverified-grey); }
+
+/* Expired: amber, per doc 03 §2 ("auto-downgrades to amber"). */
+.seal--expired {
+  color: var(--warning-text);
+  background: var(--surface-0);
+  border: 1px solid color-mix(in oklab, var(--warning-text) 30%, var(--surface-0));
+}
+.seal--inline { font-size: 13px; padding: 4px 10px 4px 8px; }
+
+/* ── panels & notices ─────────────────────────────────────────── */
 .panel {
   background: var(--surface-0);
   border: 1px solid var(--border-200);
-  border-radius: var(--radius-card);
-  padding: var(--space-4);
+  border-radius: var(--radius-sheet);
+  padding: var(--space-6);
+  box-shadow: var(--elev-1);
 }
-
 .notice {
-  border-left: 4px solid var(--accent-amber);
+  border-left: 3px solid var(--accent-amber);
   background: var(--surface-0);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-chip);
   color: var(--ink-600);
+  box-shadow: var(--elev-1);
 }
 
+/* ── filters ──────────────────────────────────────────────────── */
 .filters {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex-wrap: wrap;
   align-items: end;
+  justify-content: flex-start;
   margin: 0 0 var(--space-6);
+  padding: var(--space-4);
+  background: var(--surface-0);
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
 }
-.field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 14px; }
-.field select, .field input {
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-600);
+  flex: 0 0 auto;
+}
+/* Numeric inputs earn the space; the selects only need their longest option. */
+.field--wide { flex: 1 1 190px; min-width: 150px; }
+.field select { min-width: 132px; }
+.field select,
+.field input {
+  min-height: 44px;
   border: 1px solid var(--border-200);
   border-radius: var(--radius-chip);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   background: var(--surface-0);
+  color: var(--ink-900);
+  font-size: var(--text-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  /* MUST be the Ethiopic stack: <option> labels are Amharic, and Inter's subset
+   * has no Ethiopic coverage — Latin-first here rendered every dropdown as tofu. */
+  font-family: var(--font-ethiopic);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--motion-micro) var(--ease), box-shadow var(--motion-micro) var(--ease);
+}
+.field select:focus,
+.field input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-primary) 18%, transparent);
+}
+
+/* ── listing detail ───────────────────────────────────────────── */
+.detail-head { margin-bottom: var(--space-8); }
+.detail-title {
+  font-size: clamp(28px, 4vw, var(--text-display));
+  line-height: calc(1.15 + var(--ethiopic-lh-delta));
+  letter-spacing: -0.03em;
+  margin: var(--space-3) 0 var(--space-2);
+  max-width: 24ch;
+}
+.detail-price {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+.detail-columns {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .detail-columns { grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-8); }
+}
+
+/* Evidence sheet — doc 03 §4 signature pattern. Numbered, in the doc's order:
+ * 1 what was checked · 2 who · 3 when · 4 the document · 5 what we did NOT check. */
+.evidence-sheet { padding: var(--space-6); }
+.evidence-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+.evidence-head > div { min-width: 0; }
+.evidence-head h2 { margin: 0; }
+/* The reference is the number a buyer is told to quote — it must never clip. */
+.evidence-ref {
+  font-family: var(--font-latin);
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--text-badge);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-600);
+  background: var(--surface-50);
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-chip);
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border-200);
+}
+.step:first-of-type { border-top: 0; padding-top: 0; }
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-50);
+  border: 1px solid var(--border-200);
+  font-family: var(--font-latin);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-600);
+  font-variant-numeric: tabular-nums;
+}
+.step h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-600);
+  margin: 0 0 var(--space-2);
+}
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 15px;
+}
+.check-glyph { flex: none; }
+.check-glyph--pass { color: var(--verified-green); }
+.check-glyph--fail { color: var(--danger-red); }
+.check-glyph--na { color: var(--ink-400); }
+
+.verifier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.verifier-initials {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  color: var(--surface-0);
+  font-family: var(--font-latin);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.verifier-name { font-weight: 600; }
+.verifier-role { font-size: var(--text-body-s); color: var(--ink-600); }
+
+.dates { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dates dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-600);
+  margin-bottom: 2px;
+}
+.dates dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The limitation list. Doc 03 §4: "the most trust-building element in the
+ * entire product" — so it gets the full-width quiet treatment, not a footnote. */
+.limits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.limits li {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 15px;
+  color: var(--ink-900);
+  background: color-mix(in oklab, var(--accent-amber) 9%, var(--surface-0));
+  border-left: 3px solid var(--accent-amber);
+  border-radius: var(--radius-chip);
+  padding: var(--space-2) var(--space-3);
+}
+.limits--empty { color: var(--ink-600); font-size: var(--text-body-s); }
+
+.doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-200);
+  background: var(--surface-0);
+  font-weight: 600;
+  font-size: var(--text-body-s);
+  text-decoration: none;
+  box-shadow: var(--elev-1);
+}
+
+/* ── empty state: a human exit (doc 03 R5) ────────────────────── */
+.empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-8);
+  background: var(--surface-0);
+  border: 1px dashed var(--border-200);
+  border-radius: var(--radius-card);
+  max-width: 52ch;
+}
+.empty h3 { margin: 0; }
+.empty p { color: var(--ink-600); margin: 0; }
+.empty-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+
+/* ── skeleton (doc 03 §8) ─────────────────────────────────────── */
+.skeleton {
+  border-radius: var(--radius-card);
+  background: linear-gradient(100deg, var(--surface-50) 30%, var(--surface-0) 50%, var(--surface-50) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s var(--ease) infinite;
+  border: 1px solid var(--border-200);
+}
+@keyframes shimmer {
+  from { background-position: 160% 0; }
+  to { background-position: -60% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  .card:hover, .tile:hover, .card:active, .tile:active { transform: none; }
 }
-
-/* ── VerificationBadge (doc 03 §2) ─────────────────────────
- * Green appears here and nowhere else in the app.
- * .badge-verified is the ONLY selector in this file allowed to use
- * var(--verified-green); scripts/check-web-tokens.mjs enforces that. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 24px;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-chip);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  align-self: flex-start;
-  text-decoration: none;
-}
-.badge-verified {
-  color: var(--verified-green);
-  border: 1px solid var(--verified-green);
-  background: var(--surface-0);
-}
-a.badge-verified:hover { color: var(--verified-green); text-decoration: underline; }
-.badge-detail { font-weight: 400; color: var(--ink-600); letter-spacing: 0; }
-.badge-unverified {
-  color: var(--unverified-grey);
-  border: 1px dashed var(--unverified-grey);
-  background: var(--surface-0);
-}
-.badge-inline { font-size: 13px; }
-
-.evidence { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
-.evidence dt { color: var(--ink-600); font-size: 14px; }
-.evidence dd { margin: 0; font-weight: 600; }

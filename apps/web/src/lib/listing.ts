@@ -40,6 +40,23 @@ export interface ListingRow {
   published_at: string | null;
 }
 
+/**
+ * The upfront cost breakdown (doc 03 R2, §4 "show-the-money block").
+ *
+ * A fee discovered later that was not in this block is a P0 product bug, so it is
+ * derived from stored listing attributes only — never invented here. Returns null
+ * when the listing does not carry enough to state the cost honestly; the UI then
+ * says nothing rather than guessing.
+ */
+export interface AllInCost {
+  advance: number;
+  deposit: number;
+  utilities: number;
+  total: number;
+  /** What the total is made of, in the buyer's words. */
+  lines: { label: string; amount: number }[];
+}
+
 export interface ListingCardModel {
   id: string;
   vertical: Vertical;
@@ -51,6 +68,12 @@ export interface ListingCardModel {
   badge: BadgeEvidence | null;
   /** Explains a downgrade so the UI can be honest instead of silently grey. */
   badgeIssue: "none" | "no_evidence" | "mismatch" | "expired";
+  /** Upfront cost, when the listing states its components. */
+  allIn: AllInCost | null;
+  bedrooms: number | null;
+  furnished: boolean | null;
+  leaseYearsRemaining: number | null;
+  description: string | null;
 }
 
 // The reconciliation rule lives in badge-core.mjs so tests exercise the exact
@@ -60,9 +83,44 @@ export { reconcileBadge, formatEtb } from "./badge-core.mjs";
 /** Sub-cities we seed with. Deliberately not the launch sub-city list (doc 02 §12.4). */
 export const FIXTURE_SUB_CITIES = ["Bole", "Yeka", "Kirkos"] as const;
 
-export const VERTICAL_LABELS: Record<Vertical, { am: string; en: string }> = {
-  rental: { am: "ኪራይ", en: "Rentals" },
-  sale: { am: "ሽያጭ", en: "For sale" },
-  vehicle: { am: "ተሽከርካሪ", en: "Vehicles" },
-  goods: { am: "ዕቃዎች", en: "Goods" },
+export const VERTICAL_LABELS: Record<Vertical, { am: string; en: string; unit: string }> = {
+  rental: { am: "ኪራይ", en: "Rentals", unit: "በወር" },
+  sale: { am: "ሽያጭ", en: "For sale", unit: "ጠቅላላ" },
+  vehicle: { am: "ተሽከርካሪ", en: "Vehicles", unit: "ጠቅላላ" },
+  goods: { am: "ዕቃዎች", en: "Goods", unit: "ጠቅላላ" },
 };
+
+function num(v: unknown): number | null {
+  const n = typeof v === "string" ? Number(v) : typeof v === "number" ? v : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Build the upfront total from the attributes the listing actually stores.
+ *
+ * Rentals carry advance_months, deposit and utilities_est. If a rental states no
+ * advance and no deposit, there is nothing honest to total, so return null — a
+ * confident "± All-in 0" would be worse than silence.
+ */
+export function allInCost(row: Pick<ListingRow, "attributes" | "price_etb">): AllInCost | null {
+  const a = row.attributes ?? {};
+  const price = Number(row.price_etb);
+
+  const advanceMonths = num(a.advance_months);
+  const deposit = num(a.deposit);
+  const utilities = num(a.utilities_est);
+
+  const lines: { label: string; amount: number }[] = [];
+  let advance = 0;
+
+  if (advanceMonths !== null && advanceMonths > 0) {
+    advance = advanceMonths * price;
+    lines.push({ label: `${advanceMonths} months advance`, amount: advance });
+  }
+  if (deposit !== null && deposit > 0) lines.push({ label: "Deposit", amount: deposit });
+  if (utilities !== null && utilities > 0) lines.push({ label: "First month utilities", amount: utilities });
+
+  if (lines.length === 0) return null;
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  return { advance, deposit: deposit ?? 0, utilities: utilities ?? 0, total, lines };
+}

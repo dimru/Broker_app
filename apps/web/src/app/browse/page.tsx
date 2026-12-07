@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ListingCard } from "@/components/ListingCard";
 import { browseListings, type BrowseFilters } from "@/lib/listings";
 import { FIXTURE_SUB_CITIES, VERTICAL_LABELS, type Vertical } from "@/lib/listing";
+import { TOPO_PATH, TOPO_VIEWBOX } from "@/lib/topo-path";
 
 export const revalidate = 60;
 
@@ -9,6 +10,7 @@ const VERTICALS: Vertical[] = ["rental", "sale", "vehicle", "goods"];
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
+/** Never surface a raw search param in a heading: it comes from the URL. */
 function one(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
@@ -20,6 +22,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const subCity = one(sp.sub_city);
   const maxPrice = Number(one(sp.max_price));
   const minLease = Number(one(sp.min_lease));
+  const sort = one(sp.sort);
 
   const filters: BrowseFilters = {
     vertical,
@@ -30,35 +33,43 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
 
   const { listings, total, configured, error } = await browseListings(filters);
 
+  // Sorting happens on the page, over the page's own rows. There is no server-side
+  // sort because with a handful of fixtures it would be a lie about scale; this is
+  // marked so a reader knows where the work happens.
+  const rows = [...listings];
+  if (sort === "price_asc") rows.sort((a, b) => a.priceEtb - b.priceEtb);
+  if (sort === "price_desc") rows.sort((a, b) => b.priceEtb - a.priceEtb);
+  if (sort === "verified") rows.sort((a, b) => Number(Boolean(b.badge)) - Number(Boolean(a.badge)));
+
   const chip = (label: string, href: string, active: boolean) => (
     <li key={href}>
-      <Link
-        href={href}
-        className="chip"
-        aria-current={active ? "page" : undefined}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          minHeight: 48,
-          padding: "0 var(--space-3)",
-          borderRadius: "var(--radius-chip)",
-          border: "1px solid var(--border-200)",
-          background: active ? "var(--surface-0)" : "transparent",
-          textDecoration: "none",
-          fontWeight: active ? 600 : 400,
-        }}
-      >
+      <Link href={href} className="chip" aria-current={active ? "page" : undefined}>
         {label}
       </Link>
     </li>
   );
 
+  const heading = vertical ? VERTICAL_LABELS[vertical].am : "ፍለጋ";
+  const count = configured && !error ? (total ?? rows.length) : null;
+
   return (
     <>
-      <h1>ፍለጋ</h1>
+      <header className="page-head">
+        <span className="hero-eyebrow latin" lang="en">
+          {vertical ? VERTICAL_LABELS[vertical].en : "All categories"}
+        </span>
+        <div className="page-head-row">
+          <h1 style={{ margin: 0 }}>{heading}</h1>
+          {count !== null && (
+            <p className="muted small" aria-live="polite" style={{ margin: 0 }}>
+              {count} ውጤቶች
+            </p>
+          )}
+        </div>
+      </header>
 
-      <nav aria-label="Verticals" style={{ marginBottom: "var(--space-4)" }}>
-        <ul style={{ display: "flex", gap: "var(--space-2)", listStyle: "none", margin: 0, padding: 0, flexWrap: "wrap" }}>
+      <nav aria-label="Verticals">
+        <ul className="chips">
           {chip("ሁሉም", "/browse", !vertical)}
           {VERTICALS.map((v) => chip(VERTICAL_LABELS[v].am, `/browse?vertical=${v}`, vertical === v))}
         </ul>
@@ -77,24 +88,27 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
             ))}
           </select>
         </label>
-        <label className="field">
+        <label className="field field--wide">
           እስከ (ብር)
           <input name="max_price" type="number" min={0} step={1000} inputMode="numeric" defaultValue={one(sp.max_price) ?? ""} />
         </label>
-        <label className="field">
+        <label className="field field--wide">
           ቢያንስ የሊዝ ዓመት
           <input name="min_lease" type="number" min={0} max={99} inputMode="numeric" defaultValue={one(sp.min_lease) ?? ""} />
         </label>
-        <button type="submit">አጣራ</button>
+        <label className="field">
+          ቅደም ተከተል
+          <select name="sort" defaultValue={sort ?? ""}>
+            <option value="">አዲስ</option>
+            <option value="price_asc">ዝቅተኛ ዋጋ</option>
+            <option value="price_desc">ከፍተኛ ዋጋ</option>
+            <option value="verified">የተረጋገጡ መጀመሪያ</option>
+          </select>
+        </label>
+        <button type="submit" className="primary">
+          አጣራ
+        </button>
       </form>
-
-      <p className="small muted" aria-live="polite">
-        {configured && !error ? (
-          <>
-            {total === null ? `${listings.length} ውጤቶች` : `${total} ውጤቶች`}
-          </>
-        ) : null}
-      </p>
 
       {!configured && (
         <p className="notice">
@@ -106,15 +120,28 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           መረጃ ማንበብ አልተቻለም። <span lang="en">Query failed: {error}</span>
         </p>
       )}
-      {configured && !error && listings.length === 0 && (
-        <p className="notice">
-          በዚህ ማጣሪያ ምንም አልተገኘም። <span lang="en">Nothing matches these filters.</span>
-        </p>
+
+      {/* Empty state with a human exit (doc 03 R5) — never "contact support". */}
+      {configured && !error && rows.length === 0 && (
+        <div className="empty">
+          <h3>በዚህ ማጣሪያ ምንም አልተገኘም።</h3>
+          <p className="latin" lang="en">
+            Nothing matches these filters. Widen the price, or ask us — a person answers.
+          </p>
+          <div className="empty-actions">
+            <Link className="doc-link" href="/browse">
+              ማጣሪያዎችን አጽዳ
+            </Link>
+            <a className="doc-link" href="tel:+251910000000">
+              ይደውሉ · +251 91 000 0000
+            </a>
+          </div>
+        </div>
       )}
 
-      {listings.length > 0 && (
+      {rows.length > 0 && (
         <ul className="grid">
-          {listings.map((l) => (
+          {rows.map((l) => (
             <ListingCard key={l.id} listing={l} />
           ))}
         </ul>

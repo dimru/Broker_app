@@ -5,8 +5,10 @@
 // get a green seal is to hand it a stored, attributed, dated verification whose
 // reference matches the listing's.
 //
-// States and their glyphs (doc 03 §2.2): grey outline + circle = unverified,
-// never filled, never a check; green check = verified only.
+// Non-colour redundancy (doc 03 §2): the verified seal is FILLED, has a 3px left
+// rule and a ✓; the unverified seal is OUTLINED with a ⚪. Both survive a
+// grayscale print, which is a design review gate — colour alone never carries the
+// meaning.
 
 import Link from "next/link";
 import type { BadgeEvidence } from "@/lib/listing";
@@ -27,22 +29,56 @@ function fmtDate(iso: string): string {
   );
 }
 
+function Check() {
+  return (
+    <svg className="seal-glyph" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path
+        d="M2.2 6.4l2.4 2.4 5.2-5.6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function Circle() {
+  return (
+    <svg className="seal-glyph" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function Triangle() {
+  return (
+    <svg className="seal-glyph" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M6 1.8l4.4 8H1.6l4.4-8z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M6 5v2.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function VerificationBadge({ badge, evidenceHref, issue = "none", size = "chip" }: Props) {
-  const cls = `badge ${size === "inline" ? "badge-inline" : ""}`;
+  const base = `seal ${size === "inline" ? "seal--inline" : ""}`;
 
   if (!badge) {
-    const label =
-      issue === "expired"
-        ? "ማረጋገጫው አልፎበታል"
-        : issue === "mismatch"
-          ? "ማስረጃ አልተገኘም"
-          : "ያልተረጋገጠ";
+    // Expired is its own state (doc 03 §2: "auto-downgrades to amber … last checked"),
+    // and it says when it was last checked rather than just going grey.
+    if (issue === "expired") {
+      return (
+        <span className={`${base} seal--expired`} data-state="expired">
+          <Triangle />
+          <span className="seal-label">ማረጋገጫው አልፎበታል</span>
+        </span>
+      );
+    }
+    const label = issue === "mismatch" ? "ማስረጃ አልተገኘም" : "ያልተረጋገጠ";
     return (
-      <span className={`${cls} badge-unverified`} data-state="unverified">
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        <span>{label}</span>
+      <span className={`${base} seal--unverified`} data-state="unverified">
+        <Circle />
+        <span className="seal-label">{label}</span>
       </span>
     );
   }
@@ -50,26 +86,20 @@ export function VerificationBadge({ badge, evidenceHref, issue = "none", size = 
   const detail = `${badge.assigned_to_name_snapshot} · ${fmtDate(badge.performed_at!)}`;
   const inner = (
     <>
-      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path
-          d="M2.2 6.4l2.4 2.4 5.2-5.6"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span>የተረጋገጠ</span>
-      <span className="badge-detail">· {detail}</span>
+      <Check />
+      <span className="seal-label">የተረጋገጠ</span>
+      <span className="seal-detail" lang="en">
+        {detail}
+      </span>
     </>
   );
 
   return evidenceHref ? (
-    <Link className={`${cls} badge-verified`} data-state="verified" href={evidenceHref}>
+    <Link className={`${base} seal--verified`} data-state="verified" href={evidenceHref}>
       {inner}
     </Link>
   ) : (
-    <span className={`${cls} badge-verified`} data-state="verified">
+    <span className={`${base} seal--verified`} data-state="verified">
       {inner}
     </span>
   );
