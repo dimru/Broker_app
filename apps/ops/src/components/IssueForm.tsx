@@ -57,67 +57,79 @@ export function IssueForm() {
 
   return (
     <form onSubmit={onSubmit}>
-      <label htmlFor="token">Staff access token (never stored)</label>
-      <input id="token" name="token" type="password" required autoComplete="off" placeholder="paste access token" />
+      <label className="field" htmlFor="token">
+        <span>Staff access token — never stored</span>
+        <input id="token" name="token" type="password" required autoComplete="off" placeholder="paste access token" />
+      </label>
 
-      <div className="row">
-        <div>
-          <label htmlFor="subjectId">Subject id</label>
+      <div className="grid-3" style={{ marginTop: "var(--space-3)" }}>
+        <label className="field" htmlFor="subjectId">
+          <span>Subject id</span>
           <input id="subjectId" name="subjectId" required defaultValue="b0000000-0000-4000-8000-000000000003" />
-        </div>
-        <div>
-          <label htmlFor="subjectType">Subject type</label>
+        </label>
+        <label className="field" htmlFor="subjectType">
+          <span>Subject type</span>
           <select id="subjectType" name="subjectType" defaultValue="listing">
             {["listing", "property", "vehicle", "agent", "org", "user"].map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-        </div>
-        <div>
-          <label htmlFor="type">Verification type</label>
+        </label>
+        <label className="field" htmlFor="type">
+          <span>Verification type</span>
           <select id="type" name="type" defaultValue="condition_report">
             {["id", "agent_licence", "title_search", "condition_report", "vehicle_inspection", "business"].map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-        </div>
+        </label>
       </div>
 
-      <div className="row">
-        <div>
-          <label htmlFor="verifierId">Verifier user id (the named human on the badge)</label>
+      <div className="grid-3" style={{ marginTop: "var(--space-3)" }}>
+        <label className="field" htmlFor="verifierId">
+          <span>Verifier user id — the named human on the badge</span>
           <input id="verifierId" name="verifierId" required defaultValue="a0000000-0000-4000-8000-000000000003" />
-        </div>
-        <div>
-          <label htmlFor="validForDays">Valid for (days, 1–365)</label>
+        </label>
+        <label className="field" htmlFor="validForDays">
+          <span>Valid for (days, 1–365)</span>
           <input id="validForDays" name="validForDays" type="number" min={1} max={365} defaultValue={90} required />
-        </div>
-        <div>
-          <label htmlFor="costEtb">Cost (ETB, optional)</label>
+        </label>
+        <label className="field" htmlFor="costEtb">
+          <span>Cost (ETB, optional)</span>
           <input id="costEtb" name="costEtb" type="number" min={0} step={50} defaultValue={750} />
-        </div>
+        </label>
       </div>
 
-      <label htmlFor="checklist">Checklist — one per line: item:result:note (result = pass | fail | na)</label>
-      <textarea id="checklist" value={checklist} onChange={(e) => setChecklist(e.target.value)} required />
+      <div className="grid-2" style={{ marginTop: "var(--space-3)" }}>
+        <label className="field" htmlFor="checklist">
+          <span>Checklist — item:result:note per line (pass | fail | na)</span>
+          <textarea id="checklist" value={checklist} onChange={(e) => setChecklist(e.target.value)} required />
+        </label>
+        <label className="field" htmlFor="limitations">
+          <span>Limitations — one per line (what this did NOT check)</span>
+          <textarea id="limitations" name="limitations" defaultValue="no structural survey" />
+        </label>
+      </div>
 
-      <label htmlFor="limitations">Limitations — one per line (what this did NOT check)</label>
-      <textarea id="limitations" name="limitations" defaultValue="no structural survey" />
-
-      <p style={{ marginTop: "var(--space-4)" }}>
+      <div style={{ marginTop: "var(--space-4)", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
         <button type="submit" disabled={busy}>{busy ? "Issuing…" : "Issue verification"}</button>
-      </p>
+        <span style={{ color: "var(--ink-600)", fontSize: 12.5 }}>
+          Refused in the database if the checklist is empty, the verifier is unnamed, or the
+          subject already has a live verification.
+        </span>
+      </div>
 
       {result.kind === "ok" && (
-        <p className="notice" style={{ borderLeftColor: "var(--ink-900)" }}>
-          Issued. Verification <code>{result.verificationId}</code> — the listing now carries a
-          badge backed by this row.
-        </p>
+        <div className="result result--ok">
+          <strong>Issued.</strong> Verification <code>{result.verificationId}</code> — the subject
+          now carries a badge backed by this row, and there is one audit entry.
+        </div>
       )}
       {result.kind === "error" && (
-        <p className="notice notice-bad">
-          Refused — <code>{result.code}</code>: {result.message}
-        </p>
+        <div className="result result--err">
+          <strong>Refused</strong> — <code>{result.code}</code>
+          <div className="result-detail">{result.message}</div>
+        </div>
       )}
     </form>
   );

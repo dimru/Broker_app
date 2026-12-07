@@ -5,16 +5,21 @@ export const dynamic = "force-dynamic";
 export default function IssuePage() {
   return (
     <>
-      <h1>Issue a verification</h1>
-      <p className="lede">
-        This is the only way a green seal is created. The form refuses to submit without a
-        checklist, because a badge with no findings is not a verification — and the database
-        refuses the same thing independently.
-      </p>
-
-      <div className="panel">
-        <h2 style={{ marginTop: 0 }}>Staff token</h2>
+      <header className="page-head">
+        <span className="kicker">Operations</span>
+        <h1>Issue a verification</h1>
         <p className="lede">
+          The only way a green seal is created. The form refuses to submit without a checklist,
+          because a badge with no findings is not a verification — and the database refuses the
+          same thing independently.
+        </p>
+      </header>
+
+      <section className="panel" aria-labelledby="token-title">
+        <div className="panel-head">
+          <h2 id="token-title">Staff token</h2>
+        </div>
+        <p className="lede" style={{ marginBottom: 16 }}>
           The call runs as <em>you</em>, not as the service key: <code>issue_verification()</code>{" "}
           begins with <code>is_staff()</code>, which reads <code>auth.uid()</code>. A service-key
           call has no <code>sub</code> and is rejected — verified on staging (see{" "}
@@ -22,11 +27,13 @@ export default function IssuePage() {
           until the sign-in flow exists.
         </p>
         <IssueForm />
-      </div>
+      </section>
 
-      <div className="panel">
-        <h2 style={{ marginTop: 0 }}>What the database will do with this</h2>
-        <table>
+      <section className="panel" aria-labelledby="outcomes-title">
+        <div className="panel-head">
+          <h2 id="outcomes-title">What the database will do with this</h2>
+        </div>
+        <table className="table">
           <thead>
             <tr>
               <th>Situation</th>
@@ -42,7 +49,7 @@ export default function IssuePage() {
             <tr><td>Happy path</td><td>verification + badge fields + audit row, one transaction</td></tr>
           </tbody>
         </table>
-      </div>
+      </section>
     </>
   );
 }

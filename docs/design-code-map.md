@@ -4,19 +4,36 @@ Figma key: `9qgk6xLcQWvG6DcKWMipFX` — **empty as of 2026-12-05** (ADR 0002 gov
 When Figma components appear, each row gains a component key; until then the doc 03
 section is the authority.
 
-| Component | Doc 03 ref | Web (packages/ui) | Flutter (planned) | Status |
+| Component | Doc 03 ref | Web | Flutter (planned) | Status |
 |---|---|---|---|---|
-| VerificationBadge | §2.1–2.3 | `src/badge.js` · `resolveBadge()` + `.badge--*` classes | `VerificationBadge` widget | **logic done, 9 tests** |
-| UnverifiedLabel | §2.2 | `resolveBadge(null)` → `unverified` view | same widget, state | **logic done** |
-| ListingCard (Tier A) | §2.4 | matrix page §2 | `ListingCard.tierA` | token-level done |
-| ListingCard (Tier B) | §2.4 | matrix page §2 | `ListingCard.tierB` | token-level done |
-| CostBreakdown | §4.2 | `src/money.js` · 3 verticals | `CostBreakdown` widget | **logic done, 4 tests** |
-| EvidenceSheet | §4.1 | matrix page §4 (static) | `EvidenceSheet` sheet | static done |
-| SkeletonLoader | §8 | CSS shimmer in matrix page | `SkeletonLoader` | token-level done |
-| EmptyState | R5, §15 | matrix page §5 with human exit | `EmptyState` | static done |
-| OfflineBanner | §8 | matrix page §5 | `OfflineBanner` | static done |
-| SyncStatusPill | §8 | matrix page §5 | `SyncStatusPill` | static done |
-| Tokens (colour/type/space) | §3/§5/§13 | `packages/config/tailwind-preset.ts` (generated) | `apps/mobile/lib/core/theme/tokens.dart` (generated) | **generated, --check enforced** |
+| VerificationBadge | §2.1–2.3 | `apps/web/src/components/VerificationBadge.tsx` · `.seal--*` | `VerificationBadge` widget | **built** — filled + 3px rule + ✓ (verified), outlined ⚪ (unverified), amber (expired) |
+| UnverifiedLabel | §2.2 | same component, `badge={null}` | same widget, state | **built** |
+| ListingCard (Tier A / B) | §2.4 | `ListingCard.tsx` | `ListingCard` | **built** — identical geometry; only trust language differs; elevation and all-in line included |
+| CostBreakdown | §4.2 | `allInCost()` in `src/lib/listing.ts` + listing page | `CostBreakdown` widget | **built** — derived from stored attributes only; returns null rather than guess |
+| EvidenceSheet | §4.1 | listing page, `#evidence` | `EvidenceSheet` sheet | **built** — all five doc steps incl. the limitation list |
+| EmptyState | R5, §15 | `.empty` on home + browse | `EmptyState` | **built** — human exit (phone), never "contact support" |
+| SkeletonLoader | §8 | `.skeleton` in globals.css | `SkeletonLoader` | token-level, **not yet used by a route** |
+| OfflineBanner | §8 | — | `OfflineBanner` | **not built** (needs a client boundary; Phase 2) |
+| SyncStatusPill | §8 | — | `SyncStatusPill` | **not built** (mobile-first; no web analogue) |
+| Tokens (colour/type/space) | §3/§5/§13 | `packages/tokens/tokens.json` → CSS custom properties | `apps/mobile/lib/core/theme/tokens.dart` (generated) | **generated, --check enforced** |
+
+The previous version of this table claimed several components were "static done"
+in a "matrix page" that does not exist in the repo. That was wrong, and a design
+map that overstates is worse than none. The rows above were checked against the
+files. Verified green remains reserved to `.seal--verified` and no other selector
+may use it.
 
 Rules: no component ships without default/loading/empty/error/offline/long-Amharic
 states. A divergence found in review is recorded here, not in chat.
+
+## Fonts
+
+Inter is self-hosted (`apps/web/public/fonts/Inter-{Regular,SemiBold}.woff2`,
+45 + 46 KB) — instanced from the variable font to the two weights the UI uses and
+subset to Latin. Noto Sans Ethiopic is self-hosted and subset to Ethiopic + Latin.
+Both OFL, licences in `public/fonts/licenses/`.
+
+Because Inter carries **no Ethiopic glyphs** and its `unicode-range` excludes the
+block on purpose, the Latin stack must fall through to Noto — otherwise a mixed
+run like "12,000 ብር" renders as tofu. `apps/web/tests/font-fallback.test.mjs` pins
+this; it has broken twice.
