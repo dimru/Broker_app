@@ -103,6 +103,8 @@ jobs:
         run: node --test packages/ui/tests/
       - name: SMS adapter tests (segment budget, signature, E.164)
         run: node --test supabase/functions/send-sms/providers.test.mjs
+      - name: send_sms hook signature tests (Standard Webhooks)
+        run: node --test supabase/functions/send-sms/verify.test.mjs
 
   hygiene:
     name: repo hygiene

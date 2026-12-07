@@ -1,6 +1,6 @@
 # ADR 0004 · SMS provider: An Ethiopian aggregator, not Africa's Talking
 
-**Status:** proposed (awaiting owner decision) · **Supersedes:** ADR 0003 §"SMS provider", doc 04 §14 stack line
+**Status:** accepted (owner chose SMSHub) · **Supersedes:** ADR 0003 §"SMS provider", doc 04 §14 stack line
 **Date:** 2026-12-05
 
 ## Context
@@ -40,7 +40,7 @@ They add your verified name as a signature, which is what the Ethio Telecom send
 to guarantee. 10 free SMS on approval, then ETB 0.70/credit, credits never expire, top-up by
 telebirr/CBE Birr/M-Pesa/Chapa.
 
-## Decision (proposed)
+## Decision
 
 Use **SMSHub** for launch, with **Africa's Talking kept as the documented fallback**.
 
@@ -72,3 +72,39 @@ logic.
 - Personal Data Protection Proclamation 1321/2024 requires controllers to register with the ECA —
   another licence-dependent item, and a reason the business entity must exist early.
 - Keep the `send_sms` hook interface; only the adapter changes.
+
+## Implementation notes (added 2026-12-05, on acceptance)
+
+**Status → accepted.** The owner chose SMSHub; Africa's Talking remains selectable via
+`SMS_PROVIDER` for fallback, per the decision above.
+
+### The hook is not authenticated with a bearer token
+
+`send_sms` is invoked by **Supabase Auth Hooks**, which sign requests using
+**Standard Webhooks**, not `Authorization: Bearer <secret>`. The first implementation checked a
+bearer token and would have rejected every genuine OTP — a silent launch failure. The deployed
+verifier now does what the platform actually sends:
+
+- HMAC-SHA256 over the literal string `"{webhook-id}.{webhook-timestamp}.{raw body}"`,
+  where the raw body is read with `req.text()` **before** parsing (re-serialised JSON never matches);
+- key = the configured secret minus its `v1,whsec_` prefixes, then base64-**decoded** to raw bytes;
+- `webhook-timestamp` must be within ±300 s of now;
+- `webhook-signature` may carry several space-delimited `v1,<sig>` entries — any one may match;
+- `SMS_HOOK_SECRETS` may hold several pipe-delimited secrets for rotation; a single
+  `SMS_HOOK_SECRET` is still honoured as a legacy fallback;
+- any malformed secret entry is skipped **with a log line** (a silently skipped secret looks like
+  a wrong password — that exact failure cost an hour);
+- no usable secret, or a failed check, returns **401** before any provider work.
+
+### Verified against the live endpoint (v11, `verify_jwt=false`)
+
+| Request | Result |
+|---|---|
+| Correctly signed, secret configured, no `SMSHUB_API_KEY` | **502 `sms_not_configured`** — signature accepted, nothing sent |
+| Body altered after signing | **401** |
+| Signed with a secret the function does not hold (e.g. after deletion) | **401** |
+| Unsigned | **401** |
+
+The 502 is the expected steady state until the real `SMSHUB_API_KEY` is supplied; it proves the
+verification gate accepts genuine traffic without spending credits. Unit coverage lives in
+`supabase/functions/send-sms/verify.test.mjs` (12 cases) and runs in CI alongside the adapter tests.
