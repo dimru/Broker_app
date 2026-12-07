@@ -105,6 +105,10 @@ jobs:
         run: node --test supabase/functions/send-sms/providers.test.mjs
       - name: send_sms hook signature tests (Standard Webhooks)
         run: node --test supabase/functions/send-sms/verify.test.mjs
+      - name: web stylesheets use only design tokens (green is badge-only)
+        run: node scripts/check-web-tokens.mjs
+      - name: web badge logic + design-system parity tests
+        run: node --test apps/web/tests/
 
   hygiene:
     name: repo hygiene
@@ -115,8 +119,12 @@ jobs:
         run: |
           # The service_role key is a JWT signed with the project secret; it must never
           # appear in any client bundle. Gate is literal JWT material outside CI config.
-          if grep -rIl --exclude-dir=node_modules --exclude-dir=.git -E 'eyJhbGciOi' apps packages 2>/dev/null; then
-            echo "::error::JWT material found in client source"; exit 1
+          #
+          # Scans TRACKED files only (git grep). A filesystem grep also hits .next build
+          # output and a developer's .env.local — neither is in the repo, and the anon
+          # key legitimately contains a JWT. What matters is what is committed.
+          if git grep -Il -E 'eyJhbGciOi' -- apps packages 2>/dev/null; then
+            echo "::error::JWT material found in tracked client source"; exit 1
           fi
           echo "clean"
       - name: no committed env files
