@@ -10,9 +10,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-// Node cannot load .ts natively; tests/register.mjs installs a loader that
-// transpiles with the workspace TypeScript, so this is the REAL module — not a copy.
-const mod = await import("../src/lib/issue.ts");
+// Imports the validator module directly: no loader, no transpile, no copy.
+// src/lib/issue.ts imports this same file and re-exports it for the app, so the
+// tests and production cannot diverge.
+const mod = await import("../src/lib/validate-issue.mjs");
 
 const { validateIssue } = mod;
 

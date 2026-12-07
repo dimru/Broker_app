@@ -110,8 +110,10 @@ jobs:
       - name: web badge logic + design-system parity tests
         run: node --test apps/web/tests/
       - name: ops console validation tests
-        run: node --import ./tests/register.mjs --test tests/
-        working-directory: apps/ops
+        # No install, no transpile: the validator is plain .mjs and issue.ts imports
+        # it, so this runs on a bare checkout. That is the point — a test step that
+        # silently needs node_modules fails only in CI.
+        run: node --test apps/ops/tests/
 
   hygiene:
     name: repo hygiene

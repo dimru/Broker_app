@@ -36,29 +36,10 @@ export type IssueOutcome =
   | { ok: true; verificationId: string }
   | { ok: false; code: string; message: string };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Reject bad input in the app, so no half-formed row ever reaches the DB. */
-export function validateIssue(i: Partial<IssueInput>): string | null {
-  if (!i.subjectId || !UUID.test(i.subjectId)) return "subject_id must be a uuid";
-  if (!i.verifierId || !UUID.test(i.verifierId)) return "verifier_id must be a uuid";
-  if (!i.subjectType) return "subject_type is required";
-  if (!i.type) return "verification type is required";
-  if (!Number.isInteger(i.validForDays) || i.validForDays! < 1 || i.validForDays! > 365) {
-    return "valid_for_days must be an integer between 1 and 365";
-  }
-  if (!Array.isArray(i.checklist) || i.checklist.length === 0) {
-    return "a checklist with at least one item is required — a badge with no findings is not a verification";
-  }
-  for (const c of i.checklist) {
-    if (!c.item || !["pass", "fail", "na"].includes(c.result)) {
-      return "each checklist item needs an item name and result pass|fail|na";
-    }
-  }
-  if (!Array.isArray(i.limitations)) return "limitations must be an array (empty is fine, lying is not)";
-  if (i.costEtb != null && (typeof i.costEtb !== "number" || i.costEtb < 0)) return "cost_etb must be >= 0";
-  return null;
-}
+// The validator lives in validate-issue.mjs so node:test can run the same function
+// the app runs, with no transpile step and no duplicated copy.
+export { validateIssue } from "./validate-issue.mjs";
+import { validateIssue, STAFF_ROLES } from "./validate-issue.mjs";
 
 /** A client that acts as the user holding `accessToken`. */
 function userClient(accessToken: string): SupabaseClient | null {
@@ -82,7 +63,7 @@ export async function staffCheck(accessToken: string): Promise<{ staff: boolean;
   const { data, error } = await sb.from("users").select("roles").maybeSingle();
   if (error || !data) return { staff: false, roles: [] };
   const roles: string[] = (data as { roles?: string[] }).roles ?? [];
-  return { staff: roles.some((r) => ["ops", "verifier", "admin"].includes(r)), roles };
+  return { staff: roles.some((r) => STAFF_ROLES.includes(r)), roles };
 }
 
 /**

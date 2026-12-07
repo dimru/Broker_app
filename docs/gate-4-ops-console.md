@@ -109,6 +109,20 @@ staff token; the connector deliberately does not expose it. Until then the claim
 "Tier B is refused at the listing level and in the RPC's own guard order", not
 "Tier B is refused by a staff-authenticated RPC call".
 
+## A CI failure worth recording
+
+The ops tests passed locally and failed in CI. Cause: the design-token CI job installs
+**no dependencies** (it runs token checks and `node --test` on plain files), so the
+TypeScript transpile loader had nothing to import. The first fix was a regex type-
+stripper — which I abandoned after reading its output: it corrupted object literals
+(`{ ok, code, message }` → `{ ok, code: "invalid_input" }`). A stripper that silently
+mangles code can make a test pass for the wrong reason, which is worse than a red build.
+
+The real fix is structural: the validator lives in `src/lib/validate-issue.mjs` as
+plain ESM, `issue.ts` imports and re-exports it, and the tests import the `.mjs`
+directly. No loader, no transpile, no duplicated copy — verified by running the suite
+in a directory with **no `node_modules` at all**, which is exactly CI's condition.
+
 ## Next
 
 1. Sign-in (needs Gate 2's SMS key) → remove the token field.
