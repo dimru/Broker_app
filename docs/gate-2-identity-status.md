@@ -38,15 +38,25 @@ Totals: **98 pgTAP + 8 RLS + 25 privilege = 131 assertions**, all green locally;
    enabled **with the production secret**, Supabase routes OTPs to its built-in SMS
    provider — which has **no credentials configured** — so **phone OTP cannot currently
    deliver a code in production.** This remains the one open Gate 2 blocker.
+   Exactly what the owner runs (nothing else is missing):
+   ```
+   supabase secrets set SMSHUB_API_KEY=sk_live_… SMS_HOOK_SECRETS='v1,whsec_…'
+   # then in Dashboard → Auth → Hooks → Send SMS: URL = .../functions/v1/send-sms,
+   # secret = the same v1,whsec_… value, enabled = on
+   supabase functions deploy send-sms --no-verify-jwt
+   ```
+   The same `SMS_HOOK_SECRETS` value must appear in both places — the function compares
+   what the hook signed against what it holds; a mismatch 401s exactly like a wrong password.
 3. **A real `signInWithOtp` round trip.** Not attempted: it would send an SMS (cost,
    and no provider) and the test phone number would need to be real.
 
 ## Two risks flagged, not solved
 
-- **`sms_otp_exp = 60 s`.** Codes expire in one minute. On a 2G connection with
-  Ethio Telecom that will strand users. It is *not* settable through the management
-  API — someone must change it in Dashboard → Auth → Providers → Phone. Recommend
-  300 s. The SMS copy deliberately states no expiry so it cannot contradict this.
+- **`sms_otp_exp = 60 s` — accepted risk (owner decision, 2026-12-05).** Codes expire in
+  one minute and stay that way. The mitigation is the copy: the SMS deliberately states no
+  expiry, so a user is never told something false; if a code lapses they request another.
+  Cost of the decision: some users on slow 2G will need two codes. Watch the
+  request-vs-verify ratio after launch — if it is bad, this is the first dial to turn.
 - **Sender ID depends on the provider.** SMSHub sends from a shared sender name (no
   business licence needed) for launch; a custom 11-char signature costs ETB 400 one-time.
   Africa's Talking still requires licence-backed registration, and Ethio Telecom has
