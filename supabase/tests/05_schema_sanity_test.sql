@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap;
 set search_path = public, extensions;
-select plan(9);
+select plan(10);
 
 select col_type_is('public', 'listings', 'lease_years_remaining', 'smallint',
   'lease_years_remaining is a typed integer column, not a sentence (§2.2)');
@@ -27,6 +27,12 @@ select is(
 select is(
   (select count(*) from pg_proc where proname in ('release_escrow_tranche','compute_trust_score')),
   0::bigint, 'escrow release and trust scoring are NOT implemented early (Phase 2 / Gate 7)');
+-- A migration that writes `p_type text` where the original had the enum does not
+-- replace the function — CREATE OR REPLACE keys on argument types — it adds a second
+-- overload, leaving two competing definitions of issuance. Assert exactly one.
+select is(
+  (select count(*) from pg_proc where proname = 'issue_verification'),
+  1::bigint, 'issue_verification has exactly one signature (no stray overload)');
 select enum_has_labels('public', 'vertical', array['rental','sale','vehicle','goods'],
   'vertical enum matches doc 04 §5.1 exactly');
 

@@ -44,6 +44,8 @@ No service key is involved in the issuance path at all.
 | No token → API | `401 no_token` |
 | Empty checklist → API | `400 invalid_input` (a badge with no findings is not a verification) |
 | Staff role → `issue_verification()` | `passed`, `VRF-2026-000003`, verifier `Hanna Tesfaye` |
+| Same, replayed **on staging** as a real staff identity | `VRF-2026-000007`, verifier `Dawit Alemu`, badge written (rolled back) |
+| Verifier row with **no name** | `22023 verifier … has no name on file` (see below) |
 | Badge fields written atomically | `verification_ref` set, `verifier_id` non-null, expiry live |
 | Audit row | 1 row, same transaction |
 | Service key attempt (live staging) | `42501` — confirms the hypothesis above |
@@ -82,7 +84,14 @@ Non-staff get **zero rows, not an error** (avoids a probing oracle for customers
 `supabase/tests/07_ops_queue_test.sql` — 4 assertions, including that a signed-in
 customer sees zero rows while staff see the row.
 
-Local suite: **8 files, 102 assertions, all green.**
+`20261205001100_verifier_must_be_named.sql` — issuance refuses a verifier with no
+name. `08_verifier_named_test.sql` — 3 assertions: the column is nullable, the
+nameless verifier is refused with a name-shaped message, and the same call succeeds
+once the verifier is named.
+
+Local suite: **9 files, 106 assertions, all green.** Both migrations are applied to
+staging (`qgvbuhmxbcbetymhwyyf`); `issue_verification` there has exactly one
+signature and both guards.
 
 ## The live integrity probe
 
@@ -108,6 +117,29 @@ To close this properly an owner-supplied project JWT secret is needed to mint a
 staff token; the connector deliberately does not expose it. Until then the claim is
 "Tier B is refused at the listing level and in the RPC's own guard order", not
 "Tier B is refused by a staff-authenticated RPC call".
+
+## Two things testing found that reading would not have
+
+**1. `CREATE OR REPLACE` silently added a duplicate function.** The new name-guard
+migration was first written with `p_type text`, but the original takes the enum
+`verification_type`. `CREATE OR REPLACE` keys on argument types, so it did not
+replace anything — it created a *second* `issue_verification`. The surviving old
+signature then rejected the documented happy path. Caught by `05_schema_sanity`
+counting five security-definer functions instead of four. Fixed the signature, and
+added an assertion that `issue_verification` has exactly one signature, so a future
+retype fails loudly instead of silently forking the issuance path.
+
+**2. The nameless-verifier gap.** `users.name` is nullable, and nothing stopped a
+staff user issuing with no name on file — which failed *late*, inside the insert, as
+`passed_requires_evidence`. That message points at the checklist when the actual
+problem is "the badge can't name anyone." `issue_verification()` now refuses up front
+with `22023 … has no name on file; a badge must name a person`. Proven on staging.
+
+(Also worth recording: my first attempt at proving #2 nulled the *wrong user's* name —
+`users_update_own` restricts updates to your own row, so the update silently touched
+zero rows and the test "passed" issuance for the wrong reason. The lesson is the same
+one the Tier B probe taught: check that the precondition actually took effect before
+believing the result.)
 
 ## A CI failure worth recording
 
