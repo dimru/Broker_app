@@ -19,3 +19,6 @@ google-services.json
 __pycache__/
 *.log
 .DS_Store
+
+# tsc --noEmit leaves a build-info cache next to the config
+*.tsbuildinfo

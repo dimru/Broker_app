@@ -8,6 +8,11 @@
 // The mark is a tibeb lozenge — the woven border on Ethiopian cloth — because the
 // region's identity is cloth and smoke, not terrain. The escarpment used to be
 // here; it read as a squiggle at 28px, and it was the wrong idea anyway.
+//
+// The coloured bands under the header and above the footer are the same weave at
+// full strength, with the weft drifting. They are pure decoration: the yarn palette
+// is closed to four values and the token gate refuses any of it outside a tibeb
+// rule, so a red stripe can never end up meaning "warning".
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -41,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className="shell-header">
           <div className="shell-inner">
             <Link href="/" className="brand" aria-label="WolloNet — የተረጋገጠ ገበያ">
-              <TibebMark className="brand-mark" />
+              <TibebMark className="brand-mark" colour />
               <span className="brand-rest">
                 Wollo<span className="brand-light">Net</span>
               </span>
@@ -56,12 +61,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </ul>
             </nav>
           </div>
+          {/* The chrome band: the weave at full colour, weft drifting. Decoration,
+              and the token gate keeps it away from anything that means something. */}
+          <div className="tibeb-chrome tibeb-chrome-top" aria-hidden="true">
+            <TibebBand height={22} opacity={0.95} animated colour />
+          </div>
         </header>
         <main id="main" className="shell-main">
           {children}
         </main>
-        <div className="page-foot-tibeb" aria-hidden="true">
-          <TibebBand className="tibeb-foot" height={22} opacity={0.4} />
+        <div className="tibeb-chrome tibeb-chrome-foot" aria-hidden="true">
+          <TibebBand height={22} opacity={0.95} animated colour />
         </div>
         <footer className="shell-footer">
           <div className="shell-inner">

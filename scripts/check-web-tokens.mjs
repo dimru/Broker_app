@@ -2,10 +2,12 @@
 // Web-side twin of check-token-semantics.mjs.
 //
 // The token gate protects tokens.json; this protects the stylesheets that consume
-// it. Two failures it exists to catch:
+// it. Three failures it exists to catch:
 //
 //   1. a hex colour in CSS that is not a token value  → a hand-picked colour
-//   2. verified green used outside .badge-verified    → green meaning two things
+//   2. verified green used outside .seal--verified    → green meaning two things
+//   3. a tibeb yarn colour used outside a tibeb rule  → decoration competing with
+//      state. The textile palette is deliberately closed and must stay decorative.
 //
 // Deliberately simple: this reads CSS as text. It is a tripwire for careless
 // edits, not a parser, and it fails closed on ambiguity.
@@ -29,6 +31,12 @@ function collectHexes(node, out = new Set()) {
 const TOKEN_HEXES = collectHexes(TOKENS);
 const VERIFIED = TOKENS.colors.verified.green.toLowerCase();
 
+// Textile yarns are decoration-only. They may appear solely in selectors that name
+// the tibeb, so a red or indigo stripe can never sit next to a trust signal and
+// start to look like it means something.
+const TIBEB_HEXES = new Set(Object.values(TOKENS.colors.tibeb ?? {}).map((h) => h.toLowerCase()));
+const isTibebSelector = (sel) => /tibeb/i.test(sel ?? "");
+
 function* cssFiles(dir) {
   for (const name of readdirSync(dir)) {
     if (name === "node_modules" || name === ".next") continue;
@@ -49,8 +57,9 @@ for (const file of cssFiles(join(ROOT, "apps"))) {
 
   for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
     const hex = m[0].toLowerCase();
-    if (TOKEN_HEXES.has(hex)) continue;
-    errors.push(`${rel}: ${m[0]} is not a design token. Add it to tokens.json or use an existing token.`);
+    if (!TOKEN_HEXES.has(hex)) {
+      errors.push(`${rel}: ${m[0]} is not a design token. Add it to tokens.json or use an existing token.`);
+    }
   }
 
   // Green may appear only inside a .badge-verified rule.
@@ -72,6 +81,17 @@ for (const file of cssFiles(join(ROOT, "apps"))) {
         errors.push(`${rel}: verified green used in "${selector ?? "?"}" — only .badge-verified may use it`);
       }
     }
+    // 3 · a yarn colour may only be used inside a tibeb rule.
+    //     Declaring the custom property in :root is DEFINITION, not use — the same
+    //     carve-out the verified green gets for its own --verified-green line.
+    const isYarnDecl = /--tibeb-[a-z]+\s*:/.test(line);
+    for (const hex of TIBEB_HEXES) {
+      if (line.toLowerCase().includes(hex) && !isTibebSelector(selector) && !isYarnDecl) {
+        errors.push(
+          `${rel}: tibeb yarn ${hex} used in "${selector ?? "?"}" — textile colour is decoration only and may not sit beside state, money or trust`,
+        );
+      }
+    }
     if (close !== -1) {
       depth = Math.max(0, depth - 1);
       if (depth === 0) selector = null;
@@ -84,4 +104,7 @@ if (errors.length) {
   console.error("✗ web token semantics violated:\n" + errors.map((e) => "  · " + e).join("\n"));
   process.exit(1);
 }
-console.log(`✓ web token semantics: ${checked} stylesheet(s) use only the ${totalHex} token colours; green is badge-only`);
+console.log(
+  `✓ web token semantics: ${checked} stylesheet(s) use only the ${totalHex} token colours; ` +
+    `green is badge-only; ${TIBEB_HEXES.size} tibeb yarns are decoration-only`,
+);

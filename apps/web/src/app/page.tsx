@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ListingCard } from "@/components/ListingCard";
 import { browseListings } from "@/lib/listings";
 import { VERTICAL_LABELS, type Vertical } from "@/lib/listing";
-import { Smoke } from "@/components/Smoke";
+import { SmokePlate } from "@/components/SmokePlate";
 import { TibebBand } from "@/components/Tibeb";
 
 export const revalidate = 60;
@@ -24,7 +24,7 @@ export default async function HomePage() {
   return (
     <>
       <div className="tibeb-top" aria-hidden="true">
-        <TibebBand height={26} opacity={0.5} />
+        <TibebBand height={26} opacity={0.5} colour />
       </div>
 
       <section className="hero" aria-labelledby="hero-title">
@@ -38,14 +38,12 @@ export default async function HomePage() {
           </p>
         </div>
 
-        {/* Atmosphere only: tella smoke drifting across the plate. Not a photo
-            standing in for a place we have not photographed — an abstraction that
-            says "Wollo" without pretending to be evidence of anything. */}
-        <div className="hero-plate" aria-hidden="true">
-          <Smoke className="smoke" />
-          <span className="hero-plate-label latin" lang="en">
-            Tella smoke · Wollo
-          </span>
+        {/* Atmosphere only: tella smoke. It thickens while you scroll and settles
+            when you stop — stirred, then simply smoking. Not a photo standing in
+            for a place we have not photographed: an abstraction that says "Wollo"
+            without pretending to be evidence of anything. */}
+        <div className="hero-plate">
+          <SmokePlate />
         </div>
 
         <dl className="hero-proof">

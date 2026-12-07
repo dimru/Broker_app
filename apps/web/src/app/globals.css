@@ -70,6 +70,12 @@
   --surface-50: #f5f7f6;
   --border-200: #e5e7eb;
 
+  /* Decoration-only yarns — see tokens.json semantic_rules.tibeb. A selector that
+   * uses any of these must have "tibeb" in its name; the token gate enforces it. */
+  --tibeb-red: #8c3b2a;
+  --tibeb-indigo: #24406b;
+  --tibeb-cream: #f3eadb;
+
   /* Elevation: ink-900 at low alpha. A shadow is the page's one ink, dimmed —
    * not a second palette. Kept here so no screen invents its own. */
   --elev-1: 0 1px 2px rgb(16 20 24 / 0.05), 0 1px 1px rgb(16 20 24 / 0.04);
@@ -260,6 +266,28 @@ a:hover { color: var(--brand-primary-dark); }
 }
 .nav a:hover { background: var(--surface-50); color: var(--ink-900); }
 .nav a[aria-current="page"] { color: var(--ink-900); font-weight: 600; }
+
+/* Phones: the brand gets its own row and the four verticals sit beneath it as a
+ * single row of four. Letting the nav flex-wrap on its own left one link orphaned
+ * on a second line, which reads as a bug rather than a layout. */
+@media (max-width: 600px) {
+  .shell-inner {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: var(--space-2);
+    min-height: 0;
+  }
+  .shell-inner > .brand { flex: 1 0 100%; padding: var(--space-2) 0; }
+  .shell-inner > nav { flex: 1 0 100%; }
+  .nav {
+    margin-left: 0;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0;
+    padding-bottom: var(--space-2);
+  }
+  .nav a { padding: 0; min-height: 36px; font-size: 14px; }
+}
 
 .skip {
   position: absolute;
@@ -998,6 +1026,28 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 }
 .smoke-puff { transform-box: fill-box; transform-origin: center; }
 
+/* Stirred by scrolling: speed and brightness are borrowed from --stir, which
+ * decays to 0 on its own. When it is 0 the smoke drifts at its resting pace and
+ * nothing extra is running. */
+.smoke-plate { position: relative; min-height: 210px; }
+.smoke {
+  /* No filter at rest — the settled page composites nothing extra. */
+  transition: filter 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.smoke-plate.is-stirred .smoke {
+  /* Stirred: the cloud comes forward and warms. Blur is the honest part of it —
+   * real smoke loses its edges when it is pushed — and it also keeps the effect
+   * legible at a glance instead of a faint brightness shift nobody notices. */
+  /* Luminance, not hue. The puffs are amber and the plate is teal; brightening
+   * both pushes the mix toward olive, and green is this product's signal colour
+   * (the verified seal) — it cannot be spent on decoration. So the faster the
+   * cloud is pushed, the more it GREYS: it thickens and lights up without ever
+   * borrowing the colour of state. */
+  filter: brightness(calc(1 + var(--stir, 0) * 0.5)) saturate(calc(1 - var(--stir, 0) * 0.5))
+    blur(calc(var(--stir, 0) * 1.2px));
+  opacity: calc(1 + var(--stir, 0) * 0.12);
+  transition: filter 120ms linear, opacity 120ms linear;
+}
 @media (hover: hover) and (pointer: fine) {
   .smoke-puff {
     animation: drift var(--dur, 32s) var(--ease) var(--delay, 0s) infinite alternate;
@@ -1013,9 +1063,24 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 }
 
 /* ── tibeb ──────────────────────────────────────────────────────
- * The woven border, used as a structural rule rather than a decorative flourish:
- * it marks the top of the hero, the head of each section, and the foot of the
- * page — the places where a printed page would have a rule. */
+ * The weave in the chrome is allowed to move: a slow weft shift reads as a loom
+ * pulling thread. Only the weft layer animates — the diamond geometry that carries
+ * the mark identity stays still, so the logo never wobbles. */
+.tibeb--animated .tibeb-weft {
+  animation: weft 9s linear infinite;
+}
+@keyframes weft {
+  from { mask-position: 0 center; -webkit-mask-position: 0 center; }
+  to   { mask-position: 48px center; -webkit-mask-position: 48px center; }
+}
+
+/* The chrome bands: full colour, on ink, with a little light of their own. */
+.tibeb-chrome {
+  color: var(--ink-400);
+  background: var(--ink-900);
+}
+.tibeb-chrome-top { border-bottom: 1px solid color-mix(in oklab, var(--ink-900) 60%, var(--surface-0)); }
+.tibeb-chrome-foot { border-top: 1px solid color-mix(in oklab, var(--ink-900) 60%, var(--surface-0)); }
 /* A woven border needs enough height to show its weave. At 16px the diamonds
  * collapsed into a dotted line; these are the sizes where the motif reads. */
 .tibeb-top {

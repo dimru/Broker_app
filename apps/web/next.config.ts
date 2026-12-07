@@ -9,6 +9,11 @@ const config: NextConfig = {
   // Cloudflare R2 (not yet provisioned). Until then there are no remote images,
   // so the allowlist stays empty rather than wildcarded.
   images: { remotePatterns: [] },
+  // The preview harness reaches dev over 127.0.0.1 and the sandbox proxy, not
+  // "localhost". Next 16 blocks dev-only resources from unknown origins, and
+  // that silently kills the client runtime — the page renders but never
+  // hydrates. Development only; production is unaffected.
+  allowedDevOrigins: ["127.0.0.1", "0.0.0.0", "*.e2b.app"],
 };
 
 export default config;

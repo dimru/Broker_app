@@ -41,6 +41,11 @@ const tokens = {
     },
     "border": {
       "200": "#E5E7EB"
+    },
+    "tibeb": {
+      "red": "#8C3B2A",
+      "indigo": "#24406B",
+      "cream": "#F3EADB"
     }
   },
   "semantic_rules": {
@@ -55,7 +60,8 @@ const tokens = {
       "ink.900": "16.9:1",
       "ink.600": "7.6:1",
       "ink.400": "2.8:1 — never body text"
-    }
+    },
+    "tibeb": "Decorative textile colour for the woven border only. NEVER used for state, money, price, or trust. It may not appear on the seal, on a button, or in any component that also encodes verification — a colourful stripe next to a green check would dilute the one colour that must mean exactly one thing. Enforced by scripts/check-web-tokens.mjs: tibeb hexes may appear only in selectors whose name contains 'tibeb'."
   },
   "space": [
     0,
