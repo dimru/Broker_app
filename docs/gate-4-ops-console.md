@@ -93,6 +93,17 @@ Local suite: **9 files, 106 assertions, all green.** Both migrations are applied
 staging (`qgvbuhmxbcbetymhwyyf`); `issue_verification` there has exactly one
 signature and both guards.
 
+## Reference numbers are burned on rollback, and that is correct
+
+During staging verification, issuances were executed and rolled back. The
+verifications table shows `VRF-2026-000001…000004`; none of `000005`, `000006`,
+`000007` exist. That is `nextval` behaving as designed — sequences are non-transactional.
+
+Gaps are the right trade: a sequence that rolled back would hand out a *duplicate*
+reference to the next caller, and two different verifications sharing a reference is
+far worse than a gap. But an auditor seeing `…004` then `…007` may reasonably ask what
+happened to `005` and `006`, so it is written down here rather than left to inference.
+
 ## The live integrity probe
 
 `apps/ops/tests/badge-integrity.live.mjs` attempts six states the schema must forbid,
