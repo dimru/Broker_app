@@ -126,7 +126,10 @@ jobs:
           # Scans TRACKED files only (git grep). A filesystem grep also hits .next build
           # output and a developer's .env.local — neither is in the repo, and the anon
           # key legitimately contains a JWT. What matters is what is committed.
-          if git grep -Il -E 'eyJhbGciOi' -- apps packages 2>/dev/null; then
+          # Matches a COMPLETE three-segment JWT, not just the header prefix: a UI
+          # placeholder or a grep pattern that mentions the prefix is not a secret,
+          # and a check that fires on those gets deleted by the next person.
+          if git grep -Il -E 'eyJhbGciOi[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' -- apps packages 2>/dev/null; then
             echo "::error::JWT material found in tracked client source"; exit 1
           fi
           echo "clean"

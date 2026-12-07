@@ -58,7 +58,7 @@ export function IssueForm() {
   return (
     <form onSubmit={onSubmit}>
       <label htmlFor="token">Staff access token (never stored)</label>
-      <input id="token" name="token" type="password" required autoComplete="off" placeholder="eyJhbGciOi…" />
+      <input id="token" name="token" type="password" required autoComplete="off" placeholder="paste access token" />
 
       <div className="row">
         <div>
