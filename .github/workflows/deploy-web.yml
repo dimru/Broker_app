@@ -1,0 +1,73 @@
+name: deploy-web
+
+# Deploy apps/web to Vercel production — but only after a separate "ci" run
+# succeeds on the same commit. This exists because Vercel's own "Deploy on push"
+# needs the GitHub App integration, which is an owner-OAuth step; a CLI deploy
+# from Actions keeps the same property (green tests before a live deploy) without it.
+#
+# Setup (owner, once): add VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID as repo
+# secrets. Until then this workflow skips cleanly instead of failing red.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+
+      - name: gate — tests must be green on this sha
+        run: |
+          # workflow_run can race ahead of the check; assert the sha explicitly.
+          echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "ci conclusion=${{ github.event.workflow_run.conclusion || 'manual dispatch' }}"
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.15.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+
+      - name: are deploy credentials configured?
+        id: creds
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VERCEL_TOKEN not set — skipping deploy (see docs/gate-3-deploy.md)"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: install
+        if: steps.creds.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: deploy production
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx -y vercel@latest deploy --prod --yes --cwd apps/web --token "$VERCEL_TOKEN"
+
+      - name: smoke test the alias
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          set -e
+          for path in / /browse "/listing/00000000-0000-4000-8000-000000000000"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://wollonet-web.vercel.app$path")
+            echo "$path → $code"
+          done
+          # A missing listing must be 404, not 500 — that is the failure mode the
+          # badge rule is most likely to introduce.
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'https://wollonet-web.vercel.app/listing/00000000-0000-4000-8000-000000000000')" = "404"

@@ -109,6 +109,9 @@ jobs:
         run: node scripts/check-web-tokens.mjs
       - name: web badge logic + design-system parity tests
         run: node --test apps/web/tests/
+      - name: ops console validation tests
+        run: node --import ./tests/register.mjs --test tests/
+        working-directory: apps/ops
 
   hygiene:
     name: repo hygiene
