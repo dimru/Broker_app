@@ -233,7 +233,7 @@ a:hover { color: var(--brand-primary-dark); }
   color: var(--brand-primary);
   overflow: visible;
 }
-.brand-mark .contour { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.brand-mark > path { vector-effect: non-scaling-stroke; }
 .brand-rest { color: var(--ink-900); }
 .brand-light { font-weight: 400; color: var(--ink-600); }
 
@@ -399,30 +399,28 @@ button.primary:hover { background: var(--brand-primary-dark); border-color: var(
   position: relative;
   min-height: 210px;
   border-radius: var(--radius-card);
-  background: color-mix(in oklab, var(--brand-primary) 5%, var(--surface-50));
-  border: 1px solid var(--border-200);
+  /* Dusk, not daylight: smoke only reads against a dark ground. This is the one
+   * dark surface on the site, and it is why the plate exists as a panel rather
+   * than as a wash behind the headline. */
+  background:
+    radial-gradient(120% 90% at 18% 8%, var(--brand-primary-dark) 0%, transparent 62%),
+    radial-gradient(90% 80% at 88% 96%, color-mix(in oklab, var(--accent-amber) 22%, var(--ink-900)) 0%, transparent 58%),
+    var(--ink-900);
+  border: 1px solid color-mix(in oklab, var(--ink-900) 70%, var(--surface-0));
   overflow: hidden;
-  box-shadow: inset 0 1px 0 var(--surface-0), var(--elev-1);
+  box-shadow: var(--elev-2);
+  isolation: isolate;
 }
-.hero-contours {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--brand-primary);
-  opacity: 0.5;
-  mask-image: radial-gradient(120% 100% at 62% 46%, var(--ink-900) 34%, transparent 82%);
-}
-.hero-contours .contour { fill: none; stroke: currentColor; stroke-width: 0.55; }
 .hero-plate-label {
   position: absolute;
   left: var(--space-3);
   bottom: var(--space-2);
+  z-index: 2;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--brand-primary) 60%, transparent);
+  color: color-mix(in oklab, var(--surface-0) 72%, transparent);
 }
 
 .hero-proof {
@@ -833,6 +831,10 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 .evidence-head > div { min-width: 0; }
 .evidence-head h2 { margin: 0; }
 /* The reference is the number a buyer is told to quote — it must never clip. */
+.evidence-foot {
+  color: var(--brand-primary);
+  margin-top: var(--space-6);
+}
 .evidence-ref {
   font-family: var(--font-latin);
   flex: none;
@@ -980,6 +982,68 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 @keyframes shimmer {
   from { background-position: 160% 0; }
   to { background-position: -60% 0; }
+}
+
+/* ── Wollo smoke ────────────────────────────────────────────────
+ * Atmosphere only. The puffs are inert unless the reader has a pointing device and
+ * has not asked for reduced motion — a marketplace should not animate on a phone
+ * in a matatu with 3G, and slow motion is decoration, not information. */
+.smoke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.smoke-puff { transform-box: fill-box; transform-origin: center; }
+
+@media (hover: hover) and (pointer: fine) {
+  .smoke-puff {
+    animation: drift var(--dur, 32s) var(--ease) var(--delay, 0s) infinite alternate;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(calc(var(--dx, 4) * 1px), -3px, 0) scale(1.12);
+  }
+}
+
+/* ── tibeb ──────────────────────────────────────────────────────
+ * The woven border, used as a structural rule rather than a decorative flourish:
+ * it marks the top of the hero, the head of each section, and the foot of the
+ * page — the places where a printed page would have a rule. */
+/* A woven border needs enough height to show its weave. At 16px the diamonds
+ * collapsed into a dotted line; these are the sizes where the motif reads. */
+.tibeb-top {
+  color: var(--brand-primary);
+  opacity: 0.55;
+  margin-bottom: var(--space-4);
+  max-width: 100%;
+}
+@media (min-width: 860px) {
+  .tibeb-top { max-width: 46%; }
+}
+.section-head .tibeb-rule {
+  color: var(--ink-400);
+  opacity: 0.7;
+}
+.tibeb-foot {
+  color: var(--brand-primary);
+  opacity: 0.45;
+}
+.page-foot-tibeb {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-pad) var(--space-6);
+}
+
+/* A card's lower sheet gets a hint of the weave so the depth has a material. */
+.grid > li::before {
+  background-image: linear-gradient(180deg, var(--surface-0), var(--surface-0));
 }
 
 @media (prefers-reduced-motion: reduce) {

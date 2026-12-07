@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TibebBand } from "@/components/Tibeb";
 import { VerificationBadge } from "@/components/VerificationBadge";
 import { getListing, getEvidence } from "@/lib/listings";
 import { formatEtb, VERTICAL_LABELS, type Vertical } from "@/lib/listing";
@@ -267,6 +268,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 ይህ ንብረት አልተረጋገጠም። <span lang="en">This listing is unverified — there is no evidence to show, and we will not invent one.</span>
               </p>
             )}
+            <div className="evidence-foot" aria-hidden="true">
+              <TibebBand height={18} opacity={0.35} />
+            </div>
           </section>
         </div>
 

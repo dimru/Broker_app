@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ListingCard } from "@/components/ListingCard";
 import { browseListings } from "@/lib/listings";
 import { VERTICAL_LABELS, type Vertical } from "@/lib/listing";
-import { TOPO_PATH, TOPO_VIEWBOX } from "@/lib/topo-path";
+import { Smoke } from "@/components/Smoke";
+import { TibebBand } from "@/components/Tibeb";
 
 export const revalidate = 60;
 
@@ -22,6 +23,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <div className="tibeb-top" aria-hidden="true">
+        <TibebBand height={26} opacity={0.5} />
+      </div>
+
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-content">
           <span className="hero-eyebrow latin" lang="en">
@@ -33,15 +38,13 @@ export default async function HomePage() {
           </p>
         </div>
 
-        {/* Decoration only: the Wollo escarpment as contour lines, from a synthetic
-            terrain. It sits in its own plate so it never runs under the headline —
-            and it is never labelled as a map of a real place. */}
+        {/* Atmosphere only: tella smoke drifting across the plate. Not a photo
+            standing in for a place we have not photographed — an abstraction that
+            says "Wollo" without pretending to be evidence of anything. */}
         <div className="hero-plate" aria-hidden="true">
-          <svg className="hero-contours" viewBox={TOPO_VIEWBOX} preserveAspectRatio="xMidYMid slice">
-            <path className="contour" d={TOPO_PATH} />
-          </svg>
+          <Smoke className="smoke" />
           <span className="hero-plate-label latin" lang="en">
-            Wollo escarpment
+            Tella smoke · Wollo
           </span>
         </div>
 

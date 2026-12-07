@@ -4,10 +4,15 @@
 //
 // Amharic is the source locale (doc 03 R4); English runs are marked lang="en" so
 // they pick up Inter's metrics. Strings live here, not inline in pages.
+//
+// The mark is a tibeb lozenge — the woven border on Ethiopian cloth — because the
+// region's identity is cloth and smoke, not terrain. The escarpment used to be
+// here; it read as a squiggle at 28px, and it was the wrong idea anyway.
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { TibebBand, TibebMark } from "@/components/Tibeb";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,18 +31,6 @@ const NAV = [
   { href: "/browse?vertical=goods", am: "ዕቃዎች", en: "Goods" },
 ];
 
-/** The escarpment mark: three ridges of decreasing height, one horizon. */
-function Mark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-      <path className="contour" d="M2 18.5c3.1-4.6 5.2-6.9 7.4-6.9 2.5 0 3.3 2.6 5.6 2.6 1.9 0 3.1-1.3 4.6-3.4" />
-      <path className="contour" d="M2 22.6c4.2-5.9 7.1-8.8 10.1-8.8 3.4 0 4.6 3.4 7.6 3.4 1.6 0 2.9-.7 4.3-2" />
-      <path className="contour" d="M2 14.2c2.2-3.2 3.7-4.8 5.3-4.8 1.8 0 2.4 1.9 4 1.9 1.3 0 2.1-.9 3.2-2.4" opacity=".55" />
-      <circle cx="19.6" cy="7.2" r="1.6" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="am">
@@ -48,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className="shell-header">
           <div className="shell-inner">
             <Link href="/" className="brand" aria-label="WolloNet — የተረጋገጠ ገበያ">
-              <Mark />
+              <TibebMark className="brand-mark" />
               <span className="brand-rest">
                 Wollo<span className="brand-light">Net</span>
               </span>
@@ -67,6 +60,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="main" className="shell-main">
           {children}
         </main>
+        <div className="page-foot-tibeb" aria-hidden="true">
+          <TibebBand className="tibeb-foot" height={22} opacity={0.4} />
+        </div>
         <footer className="shell-footer">
           <div className="shell-inner">
             <p className="latin" lang="en">

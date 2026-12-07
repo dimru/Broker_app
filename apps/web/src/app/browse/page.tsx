@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ListingCard } from "@/components/ListingCard";
 import { browseListings, type BrowseFilters } from "@/lib/listings";
 import { FIXTURE_SUB_CITIES, VERTICAL_LABELS, type Vertical } from "@/lib/listing";
-import { TOPO_PATH, TOPO_VIEWBOX } from "@/lib/topo-path";
 
 export const revalidate = 60;
 
