@@ -37,6 +37,7 @@ export default function IssuePage() {
             <tr><td>Not staff</td><td className="mono">42501 not_staff</td></tr>
             <tr><td>Subject already has a live verification</td><td className="mono">23505 already_verified</td></tr>
             <tr><td>Subject is a Tier B listing</td><td className="mono">23514 tier_b_cannot_be_verified</td></tr>
+            <tr><td>Verifier has no name on file</td><td className="mono">22023 a badge must name a person</td></tr>
             <tr><td>Valid-for outside 1–365 days</td><td className="mono">22023 invalid_argument</td></tr>
             <tr><td>Happy path</td><td>verification + badge fields + audit row, one transaction</td></tr>
           </tbody>
