@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 // fileURLToPath, not .pathname: this repo lives under a "{BRAND}-os" directory
 // and import.meta.url percent-encodes the braces.
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = process.env.TOKEN_GATE_ROOT ?? dirname(dirname(fileURLToPath(import.meta.url)));
 const TOKENS = JSON.parse(readFileSync(join(ROOT, "packages/tokens/tokens.json"), "utf8"));
 
 /** Every hex value that appears anywhere in tokens.json. */
@@ -30,6 +30,13 @@ function collectHexes(node, out = new Set()) {
 
 const TOKEN_HEXES = collectHexes(TOKENS);
 const VERIFIED = TOKENS.colors.verified.green.toLowerCase();
+
+// The rule is about where green is USED, so it must match the var() reference as
+// well as the raw hex. Until 2026-12-08 it only matched the hex, which meant a rule
+// could write `color: var(--verified-green)` outside a badge and the gate would
+// still print "green is badge-only" — a check whose own summary was false. Found by
+// adding exactly such a rule (a status pill) and watching the gate pass it.
+const VERIFIED_REFS = [VERIFIED, "var(--verified-green)", "--verified-green"];
 
 // Textile yarns are decoration-only. They may appear solely in selectors that name
 // the tibeb, so a red or indigo stripe can never sit next to a trust signal and
@@ -74,7 +81,24 @@ for (const file of cssFiles(join(ROOT, "apps"))) {
       if (sel) selector = sel;
       depth++;
     }
-    if (line.toLowerCase().includes(VERIFIED) && !(selector ?? "").includes(".badge-verified")) {
+    const lower = line.toLowerCase();
+    const mentionsGreen = VERIFIED_REFS.some((r) => lower.includes(r));
+    // A selector may name several things: `.status-active` is not a badge rule, and
+    // neither is `.badge-verified, .status-active`. Require EVERY comma-part of the
+    // selector to be a badge rule, so a shared rule cannot smuggle green past.
+    // Green means ONE thing: trust that has been verified. The selectors allowed to
+    // carry it are the ones that render a verification signal, named explicitly so
+    // the set cannot grow by accident:
+    //   seal / badge       the mark itself and its parts
+    //   check-glyph--pass  a passed checklist item on the evidence sheet
+    // Anything else — notably a listing STATUS, which can be active and unverified —
+    // must not be green, because that would lend a green listing the badge's meaning.
+    const GREEN_ALLOWED = [".badge-verified", ".seal", ".check-glyph--pass"];
+    const selectorIsBadge = (selector ?? "")
+      .split(",")
+      .filter(Boolean)
+      .every((part) => GREEN_ALLOWED.some((allowed) => part.includes(allowed)));
+    if (mentionsGreen && !selectorIsBadge) {
       // Allow the :root custom-property definition, which is the token itself.
       const isTokenDecl = /--verified-green\s*:/.test(line);
       if (!isTokenDecl) {

@@ -130,3 +130,65 @@ table above.
    real browser, then check `listings` in staging.
 3. **Photos**, via one of the two cheap options above, before soft launch.
 4. **Enquiries**, which turn a listing into a conversation and are still absent.
+
+---
+
+# Part two · the surface behind sign-in
+
+Date: 2026-12-05 · HEAD `48acc81` + this work
+
+OTP is deferred. The cookie session, the save path and the seller's own-listing
+page are built and were exercised in a browser with a **real GoTrue session**
+against staging. There is still no login screen — by instruction.
+
+## What is built
+
+| Piece | Path | What it does |
+|---|---|---|
+| Session binding | `apps/web/src/lib/session.ts` | `sessionClient()` / `currentUser()` via `@supabase/ssr`; reads cookies, never trusts a client-supplied id |
+| Refresh | `apps/web/src/middleware.ts` | refreshes the token on every non-static request so a stale cookie cannot silently sign a seller out mid-form |
+| Save actions | `apps/web/src/lib/sell-actions.ts` | `saveDraft` / `askForVerification` / `publishListing`; `owner_id` comes from the session only |
+| Seller page | `apps/web/src/app/my/page.tsx` + `lib/my-listings.ts` | lists the caller's own listings, each with its real status and its one legal next action |
+| Action button | `apps/web/src/components/ListingAction.tsx` | label comes from `nextStep()`, so a Tier A draft can never be offered "publish" |
+| Test-only door | `apps/web/src/app/api/dev-session/route.ts` | sets a cookie from a token pair; **404 unless `DEV_SESSION_ENABLED=1`, 404 always on Vercel**; delete when OTP lands |
+
+## Proven in a browser (Chromium, 412×900, cookie injected through the real SSR client)
+
+| # | Assertion | Result |
+|---|---|---|
+| 1 | `/my` with a session shows the signed-in empty state, not a sign-in prompt | pass |
+| 2 | `/sell` with a session enables "save draft" | pass |
+| 3 | Saving a Tier B draft inserts it and returns ok | pass (`saveDraft` 871ms) |
+| 4 | `/my` lists it with title, 4,500 birr, sub-city, status pill "ረቂቅ" | pass |
+| 5 | Next step for a Tier B draft reads **Publish** | pass |
+| 6 | The pill is ink, not green — a draft is not verified | pass |
+| 7 | Clicking Publish moves it to live; the button disappears | pass (`publishListing` 731ms) |
+| 8 | The published listing appears in `/browse` to an anonymous visitor | pass |
+| 9 | It is labelled "ያልተረጋገጠ" (unverified) there | pass |
+| 10 | A Tier A rental draft offers **Request verification**, never Publish | pass (0 publish buttons) |
+| 11 | Clicking it moves the listing to "በማረጋገጥ ላይ" and shows the waiting note | pass (`askForVerification` 370ms) |
+| 12 | No page errors in any of the three walks | pass (0) |
+
+Screens: `screens/my-empty-signedin.png`, `screens/sell-saved.png`,
+`screens/my-with-listing.png`, `screens/my-published.png`, `screens/my-tier-a.png`.
+
+## How the session was minted
+
+`mailer_autoconfirm` was temporarily set true on staging, a user was created at
+`example.com` (the earlier `wollonet-test.com` attempt was rejected by GoTrue as
+`email_address_invalid` — no MX), the token pair was fed to the dev-session route,
+which called `sb.auth.setSession()` and wrote the `sb-…-auth-token` cookie through
+`@supabase/ssr` itself. The two test users and their three listings were then
+deleted. **Config is restored: `mailer_autoconfirm: false`, site/redirect
+`http://localhost:3000`, reuse interval 10, rotation on.** Staging is back to
+3 users / 4 listings / 3 active.
+
+## Not proven, and not claimed
+
+- **No login screen.** Nothing tells a seller how they get a session; that is the
+  deferred OTP work.
+- **Not deployed.** Production is still `a5fbcf3`; none of the above exists there.
+  The dev-session route is 404 on any deployment regardless of config.
+- **No edit or delete** on an existing listing.
+- **Mobile has no shell.** The Flutter app's core (outbox, badge rule) exists and
+  its tests still pass, but there is no screen that shows a seller their listings.

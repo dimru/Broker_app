@@ -1269,3 +1269,54 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
 .field-opt::before { content: "· "; }
 /* Required-vs-optional is stated once at the top of the form, not on every field,
    so the label carries only what the seller has to read. */
+
+/* ── the seller's own listings ─────────────────────────────────── */
+.my-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.my-list .card-title { margin: var(--space-1) 0; font-size: var(--text-body); }
+.my-list .card-title a { color: var(--ink-900); text-decoration: none; }
+.my-list .card-title a:hover { text-decoration: underline; }
+/* Status pills carry meaning, so they take their colour from the same closed
+   token set as the badge — never a decorative hue. Only 'active' may look
+   settled; everything else is in flight or stopped. */
+.status-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border-200);
+  color: var(--ink-600);
+  background: var(--surface-50);
+}
+/* Deliberately NOT green. `active` means visible, not verified — a Tier B listing
+   is active and unverified, and painting it the badge's colour would lend it a
+   trust it has not earned. Visibility is stated in ink; the seal states trust. */
+.status-active {
+  border-color: var(--ink-400);
+  color: var(--ink-900);
+  background: var(--surface-50);
+}
+.status-pending_verification {
+  border-color: var(--accent-amber);
+  color: var(--ink-900);
+  background: color-mix(in oklab, var(--accent-amber) 14%, var(--surface-0));
+}
+.status-expired,
+.status-removed {
+  border-color: var(--danger-red);
+  color: var(--danger-red);
+}
+
+/* A button that sits inside a card line rather than on its own row. */
+.btn-small {
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-body-s);
+}

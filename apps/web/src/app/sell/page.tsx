@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { SellForm } from "@/components/SellForm";
+import { currentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "ማስታወቂያ ማስገባት",
   description: "Post a rental, property, vehicle or goods listing on WolloNet.",
 };
 
-// A static shell around a client form. Deliberately no data fetching: this page
-// must render for a visitor with no session, which is every visitor today.
-export default function SellPage() {
+// The shell reads the session so the form can say honestly whether saving is
+// possible, rather than offering a button that fails. That makes the route dynamic,
+// which is correct: whether you can save is a per-request fact.
+export default async function SellPage() {
+  const user = await currentUser();
+
   return (
     <>
       <header className="page-head">
@@ -24,7 +28,7 @@ export default function SellPage() {
         </p>
       </header>
 
-      <SellForm />
+      <SellForm signedIn={Boolean(user)} />
     </>
   );
 }

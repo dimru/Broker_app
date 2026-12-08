@@ -37,6 +37,7 @@ const NAV = [
   // The sell entry point. Placed last because browsing is what most visitors do;
   // posting is the action a minority takes, and it should not compete with browse.
   { href: "/sell", am: "ማስታወቂያ ያስገቡ", en: "Post" },
+  { href: "/my", am: "የእኔ", en: "Mine" },
 ];
 
 export default function RootLayout({ children }: { children: ReactNode }) {

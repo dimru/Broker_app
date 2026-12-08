@@ -9,7 +9,8 @@
 // Showing a "publish" button that fails would be the product lying to a seller, so
 // the button it shows instead is "request verification".
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { saveDraft, type SaveResult } from "@/lib/sell-actions";
 import {
   EMPTY_DRAFT,
   LAUNCH_SUB_CITIES,
@@ -35,10 +36,12 @@ type Phase =
   | { kind: "check"; listing: DraftListing }
   | { kind: "saved"; listingId: string; tier: "A" | "B" };
 
-export function SellForm() {
+export function SellForm({ signedIn }: { signedIn: boolean }) {
   const [draft, setDraft] = useState<DraftInput>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "write" });
+  const [saving, startSaving] = useTransition();
+  const [outcome, setOutcome] = useState<SaveResult | null>(null);
 
   const set = (field: keyof DraftInput) => (e: { target: { value: string } }) => {
     setDraft((d) => ({ ...d, [field]: e.target.value }));
@@ -130,25 +133,44 @@ export function SellForm() {
           )}
         </div>
 
+        {outcome && outcome.ok === false && (
+          <p className="field-error" role="alert">
+            {outcome.message}
+          </p>
+        )}
+
         <div className="row-actions">
           <button type="button" className="btn-ghost" onClick={() => setPhase({ kind: "write" })}>
             አርትዕ
           </button>
-          {/* No publish button here. Creating the draft is all this surface can
-              honestly offer until sign-in exists — see the note in sell.ts. */}
+          {/* No publish button. A Tier A listing cannot be published from here —
+              publish_listing() refuses it without live evidence (I-L3) — and a Tier B
+              listing should not go live before the seller has seen it saved at least
+              once. Saving the draft is the honest action at this point. */}
           <button
             type="button"
             className="btn-primary"
-            disabled
-            title="Saving needs a signed-in session; sign-in is not built yet."
+            disabled={!signedIn || saving}
+            onClick={() =>
+              startSaving(async () => {
+                setOutcome(await saveDraft(draft));
+              })
+            }
           >
-            ማስቀመጥ ለጊዜው አይቻልም
+            {saving ? "በማስቀመጥ ላይ…" : "ረቂቅ አስቀምጥ"}
           </button>
         </div>
-        <p className="small muted">
-          ማስቀመጥ የሚቻል የሚሆነው መግቢያ (OTP) ሲጨመር ነው። ይህ ገጽ ማስታወቂያውን
-          በመረጋገጥ ሌላ ምንም አያደርግም — ምንም አይሰቅልም።
-        </p>
+        {!signedIn && (
+          <p className="small muted">
+            ለማስቀመጥ መግባት ያስፈልጋል። መግቢያው (OTP) አሁንም አልተጨመረም፤ ማስታወቂያው ሳይቀመጥ
+            ይቀራል — እና ያ እውነት ነው።
+          </p>
+        )}
+        {signedIn && (
+          <p className="small muted">
+            ረቂቁ ብቻ ይቀመጣል። ማስታወቂያው ለህዝብ አይታይም — ለማሳየት ተጨማሪ እርምጃ ያስፈልጋል።
+          </p>
+        )}
       </section>
     );
   }
