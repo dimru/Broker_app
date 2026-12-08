@@ -121,3 +121,20 @@ gh secret set VERCEL_PROJECT_ID --repo dimru/Broker_app   # prj_RcscXXG3PqLSaxVn
 ```
 
 Until then, the connector is the reliable path and this document says so.
+
+
+---
+
+## 2026-12-05 · this workflow skips, so deploys are CLI/connector
+
+Confirmed from the live project: `gitProviderOptions.createDeployments` is
+`"disabled"` and the repo has no `VERCEL_TOKEN` secret, so **pushing to main does
+not deploy anything and `deploy-web` reports success while doing nothing** — the
+exact failure mode `4656c5e` was written about. Deployments are therefore made
+explicitly (`vercel deploy --prod`, or the connector's create_deployment with a
+git_source ref), and the only trustworthy signal is production itself:
+`curl -s -o /dev/null -w '%{http_code}' https://wollonet-web.vercel.app/my`.
+
+The workflow's smoke test is also too thin for this: it checks `/`, `/browse` and
+a missing listing, all of which passed while `/my` was still 404 on prod. Adding
+`/my` to that loop is the smallest fix that would have caught it.

@@ -187,8 +187,9 @@ deleted. **Config is restored: `mailer_autoconfirm: false`, site/redirect
 
 - **No login screen.** Nothing tells a seller how they get a session; that is the
   deferred OTP work.
-- **Not deployed.** Production is still `a5fbcf3`; none of the above exists there.
-  The dev-session route is 404 on any deployment regardless of config.
+- ~~Not deployed~~ — **deployed 2026-12-05**: `545d473` is production, alias
+  `wollonet-web.vercel.app`. Verified live: `/my` 200, nav shows የእኔ, an anonymous
+  visitor gets the sign-in-required state, `/api/dev-session` 404 on prod.
 - **No edit or delete** on an existing listing.
 - **Mobile has no shell.** The Flutter app's core (outbox, badge rule) exists and
   its tests still pass, but there is no screen that shows a seller their listings.
