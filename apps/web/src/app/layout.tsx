@@ -34,6 +34,9 @@ const NAV = [
   { href: "/browse?vertical=sale", am: "ሽያጭ", en: "For sale" },
   { href: "/browse?vertical=vehicle", am: "ተሽከርካሪ", en: "Vehicles" },
   { href: "/browse?vertical=goods", am: "ዕቃዎች", en: "Goods" },
+  // The sell entry point. Placed last because browsing is what most visitors do;
+  // posting is the action a minority takes, and it should not compete with browse.
+  { href: "/sell", am: "ማስታወቂያ ያስገቡ", en: "Post" },
 ];
 
 export default function RootLayout({ children }: { children: ReactNode }) {

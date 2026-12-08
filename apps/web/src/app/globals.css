@@ -1164,3 +1164,108 @@ a.seal--verified:hover { color: var(--surface-0); filter: brightness(1.06); }
   }
   .card:hover, .tile:hover, .card:active, .tile:active { transform: none; }
 }
+
+/* ── the sell form ──────────────────────────────────────────────── */
+/* Reuses .field, .notice and .section; only the layout, the action row and the
+   error line are new. Errors deliberately use --danger-red, the same token as a
+   failed verification badge — red means "something is wrong" everywhere. */
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-6) 0;
+  padding: var(--space-6);
+  background: var(--surface-0);
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+}
+.form-grid .field textarea {
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-chip);
+  padding: var(--space-3);
+  background: var(--surface-0);
+  color: var(--ink-900);
+  font-size: var(--text-body);
+  font-weight: 400;
+  font-family: inherit;
+  resize: vertical;
+}
+.form-grid .field textarea:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-primary) 18%, transparent);
+}
+.field-error {
+  color: var(--danger-red);
+  font-size: var(--text-body-s);
+  font-weight: 600;
+}
+.row-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+.btn-primary,
+.btn-ghost {
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--motion-micro) var(--ease), border-color var(--motion-micro) var(--ease);
+}
+.btn-primary {
+  border: 1px solid var(--brand-primary);
+  background: var(--brand-primary);
+  color: var(--surface-0);
+}
+.btn-primary:hover:not(:disabled) { background: var(--brand-primary-dark); border-color: var(--brand-primary-dark); }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-ghost {
+  border: 1px solid var(--border-200);
+  background: var(--surface-0);
+  color: var(--ink-900);
+}
+.btn-ghost:hover { border-color: var(--ink-400); }
+
+/* A section head that stacks kicker / heading / note instead of spreading them
+   along one baseline. .section-head is space-between, which is right when there is
+   a link on the right and wrong for a heading with sub-copy under it. */
+.section-head--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+.section-head--stack h2 { margin: var(--space-1) 0 0; }
+
+.form-grid .form-hint {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--surface-50);
+  color: var(--ink-600);
+  font-size: var(--text-body-s);
+  font-weight: 600;
+}
+.form-grid .field--full { flex: 1 1 100%; }
+.field-label { display: block; }
+/* The optional marker: small caps, not a parenthetical, so a label never wraps
+   into a second line just because a field is optional. */
+.field-opt {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-400);
+  margin-left: 4px;
+}
+.field-opt::before { content: "· "; }
+/* Required-vs-optional is stated once at the top of the form, not on every field,
+   so the label carries only what the seller has to read. */

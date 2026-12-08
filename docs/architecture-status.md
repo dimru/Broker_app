@@ -17,7 +17,7 @@ Where a claim could not be checked, it says so instead of guessing.
 | **RLS / authz** | Enforced and tested | 117 pgTAP assertions; 9 policies verified equal to the repo's; anon sees exactly the active set |
 | **RPC surface** | 5 trust functions, all `security definer` | `issue_verification`, `expire_verification`, `publish_listing`, `write_audit`, `sweep_expired_verifications` |
 | **Scheduled jobs** | **1** (new) | `wollonet-expire-verifications`, `*/15 * * * *`, verified present in `cron.job` |
-| **Web (public)** | Live, read-only | 3 routes: home, browse, listing + evidence sheet |
+| **Web (public)** | Live; one write surface | 4 routes: home, browse, listing + evidence sheet, sell |
 | **Ops console** | Built, **not deployed** | 2 routes; blocked on Gate 2 sign-in by design |
 | **Edge functions** | 1, unwired | `send-sms` — `SMSHUB_API_KEY` deliberately blank (Gate 2 accepted risk) |
 | **Mobile** | **Trust logic only** | badge rule, money, offline outbox. No shell, no screens |
@@ -48,9 +48,8 @@ steps). Tested at the rule level (web + mobile parity), at the render level
 
 Ranked by what blocks the product rather than by effort:
 
-1. **Sell flow.** There is no way to create a listing from any surface. The
-   database accepts writes (`listings_owner_insert`), but nothing calls it. This is
-   the largest gap: a marketplace where nobody can list is a catalogue.
+1. **Sign-in.** No auth surface exists, so nothing a signed-in user does can be
+   done — including saving the sell flow's draft. Blocked only on the SMS key.
 2. **Enquiries / inbox.** `sendEnquiry` exists as an outbox *kind* and nothing else.
    No table, no SLA timer, no WhatsApp thread. Doc 02's J1 journey ends here.
 3. **Auth on the web.** No sign-in UI. Supabase auth is configured; no surface uses
@@ -119,7 +118,10 @@ Ordered by how much they would hurt:
 1. **Writes have never run against the real database.** Every RPC is tested
    locally against a shim that imitates Supabase's `auth.uid()`. Nothing has
    exercised `issue_verification` or `publish_listing` on staging with a real
-   session. The first sell-flow request will be the first real write.
+   session — and as of today staging **cannot mint one**: email signup returns no
+   session (`mailer_autoconfirm` off, email limit exhausted), phone signup fails at
+   the provider step (`sms_provider` null), and service-role cannot write an owned
+   row. The first sell-flow request will be the first real write.
 2. **`apps/ops` holds an access token in a form field.** Fine for a laptop,
    unacceptable for a deployed console. Gate 2.
 3. **The web's data path is anon-only by design.** Good for RLS discipline; it also
@@ -133,11 +135,9 @@ Ordered by how much they would hurt:
 
 Not a promise, a recommendation with reasons:
 
-1. **Sell flow, web** — the largest gap, and it forces the first real write path and
-   the ops console's other half. Needs: an authenticated surface, media, and a
-   decision on where images go (R2 blocks section 4.4).
-2. **Enquiries** — without them a listing produces no contact, and the J1 journey
-   has no second act.
-3. **Gate 2 sign-in**, which unblocks both the ops console and `send-sms` and is
-   entirely an owner action.
-4. **Mobile shell**, once there is a write path worth putting offline.
+1. **Sign-in (phone OTP)** — the single blocker under everything else, including
+   the sell flow that now exists and cannot save.
+2. **Prove the write path** the moment a session is possible.
+3. **Photos** — deferred deliberately; revisit before soft launch.
+4. **Enquiries** — a listing still produces no contact.
+5. **Mobile shell**, once there is a write path worth putting offline.
