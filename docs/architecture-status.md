@@ -20,7 +20,7 @@ Where a claim could not be checked, it says so instead of guessing.
 | **Web (public)** | Live; one write surface | 4 routes: home, browse, listing + evidence sheet, sell |
 | **Ops console** | Built, **not deployed** | 2 routes; blocked on Gate 2 sign-in by design |
 | **Edge functions** | 1, unwired | `send-sms` — `SMSHUB_API_KEY` deliberately blank (Gate 2 accepted risk) |
-| **Mobile** | **Trust logic only** | badge rule, money, offline outbox. No shell, no screens |
+| **Mobile** | **Shell built, not shipped** | 5-tab shell, browse/detail/evidence/sell/profile screens; read model + REST transport; 53 pure-Dart + 10 widget tests; in-memory outbox (no persistence yet) |
 | **Media storage** | **None** | R2 not provisioned; no image upload anywhere |
 | **Search** | Postgres FTS only | `search_vector`, `pg_trgm`, `postgis` present; no Meilisearch |
 
@@ -103,13 +103,20 @@ touches zero rows, so the cost is negligible and the exposure drops to 15 minute
 
 ## 6. Mobile
 
-`apps/mobile` is a pure-Dart package: the badge rule ported case-for-case from the
-web, money formatting, and the offline outbox state machine. 28 tests, run in CI
-with no Flutter and no emulator.
+`apps/mobile` now has a **shell**: five tabs (Home · Search · Sell · Messages ·
+Profile), browse with filters, listing detail with the full five-step evidence
+sheet, a sell form that enqueues to the outbox, and an honest profile screen.
 
-No shell, no screens, no persistence, no release build, no store listing. Doc 04
-schedules the shell at W5–6 and submission at W13–14; ADR 0005 sequenced the web
-read-side first.
+The trust logic that must not diverge is still pure Dart and still runs in CI with
+no Flutter and no emulator: **53 tests** (badge 16, outbox 12, read model 18,
+parity 7) plus a live suite against staging that skips without credentials. The
+widgets add **10 more** under `flutter test`, headless.
+
+**What the shell does not have:** no persistence — the outbox is in memory, so a
+killed app loses queued writes; no sync loop (nothing drains the outbox); no
+sign-in; no enquiries; no release build, signing, or store listing. The offline
+promise the Sell screen makes is a UI statement until Drift lands, and it is
+described that way in `docs/mobile-shell-status.md`.
 
 ## 7. The architectural risks that are still open
 

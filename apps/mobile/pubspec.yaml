@@ -6,10 +6,28 @@ version: 0.1.0
 environment:
   sdk: ">=3.5.0 <4.0.0"
 
-# Deliberately empty of runtime dependencies for now. The shell, the Drift/SQLite
-# offline store and the HTTP client each arrive with their own change and review:
-# a dependency list is a promise about what runs on a user's phone.
-dependencies: {}
+# Every dependency here is a promise about what runs on a user's phone, so the
+# list stays as short as the shell can be built with. What is deliberately NOT
+# here yet, and why:
+#   · drift / sqlite3_flutter_libs — the outbox is still in-memory (see README).
+#     Persistence is the next change, not this one; a half-wired database in a
+#     release build is worse than none.
+#   · supabase_flutter — the read model talks to the same REST endpoints the web
+#     uses, through http, so the query shape is shared and reviewable. A full SDK
+#     for five GETs would be a large surface with its own upgrade treadmill.
+#   · the google_fonts / intl packages — tokens.dart carries the type scale and
+#     etb.dart does the thousands grouping; adding a package for either would
+#     introduce a second source of truth.
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   test: ^1.25.0
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

@@ -29,6 +29,18 @@ class WolloNetTokens {
   static const Color tibebCream = Color(0xFFF3EADB);
 
   static const List<double> space = <double>[0, 4, 8, 12, 16, 24, 32, 48];
+
+  // The same scale as compile-time constants. `space[4]` cannot appear inside a
+  // `const` expression (indexing is not constant), and forcing every padding to
+  // be non-const to work around that would cost the whole widget tree its
+  // const-ness. These are the canonical names; `space` stays for loops.
+  static const double space1 = 4;
+  static const double space2 = 8;
+  static const double space3 = 12;
+  static const double space4 = 16;
+  static const double space5 = 24;
+  static const double space6 = 32;
+  static const double space7 = 48;
   static const double radiusChip = 4;
   static const double radiusCard = 8;
   static const double radiusSheet = 16;

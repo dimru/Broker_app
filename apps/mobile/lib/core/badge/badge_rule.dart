@@ -115,7 +115,8 @@ class ListingBadgeFields {
   final DateTime? verifiedAt;
   final DateTime? verificationExpiresAt;
 
-  factory ListingBadgeFields.fromJson(Map<String, dynamic> json) => ListingBadgeFields(
+  factory ListingBadgeFields.fromJson(Map<String, dynamic> json) =>
+      ListingBadgeFields(
         verificationRef: json['verification_ref'] as String?,
         verifiedAt: _parseDate(json['verified_at']),
         verificationExpiresAt: _parseDate(json['verification_expires_at']),
@@ -134,21 +135,27 @@ BadgeReconciliation reconcileBadge(
   Evidence? evidence, {
   required DateTime now,
 }) {
-  if (listing == null || listing.verificationRef == null || listing.verificationRef!.isEmpty) {
-    return const BadgeReconciliation(evidence: null, issue: BadgeIssue.noEvidence);
+  if (listing == null ||
+      listing.verificationRef == null ||
+      listing.verificationRef!.isEmpty) {
+    return const BadgeReconciliation(
+        evidence: null, issue: BadgeIssue.noEvidence);
   }
   if (evidence == null) {
-    return const BadgeReconciliation(evidence: null, issue: BadgeIssue.noEvidence);
+    return const BadgeReconciliation(
+        evidence: null, issue: BadgeIssue.noEvidence);
   }
 
   // The listing's denormalised reference and the evidence row must name the same
   // verification. A row pointing at a verification that isn't its own is exactly
   // how a forged badge would look, so it downgrades.
   if (evidence.referenceNo != listing.verificationRef) {
-    return const BadgeReconciliation(evidence: null, issue: BadgeIssue.mismatch);
+    return const BadgeReconciliation(
+        evidence: null, issue: BadgeIssue.mismatch);
   }
   if (evidence.status != EvidenceStatus.passed) {
-    return const BadgeReconciliation(evidence: null, issue: BadgeIssue.mismatch);
+    return const BadgeReconciliation(
+        evidence: null, issue: BadgeIssue.mismatch);
   }
 
   // Incomplete evidence is a data defect, not a badge.
@@ -156,7 +163,8 @@ BadgeReconciliation reconcileBadge(
       evidence.assignedToName!.isEmpty ||
       evidence.performedAt == null ||
       evidence.expiresAt == null) {
-    return const BadgeReconciliation(evidence: null, issue: BadgeIssue.mismatch);
+    return const BadgeReconciliation(
+        evidence: null, issue: BadgeIssue.mismatch);
   }
 
   if (!evidence.expiresAt!.isAfter(now)) {
