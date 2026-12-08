@@ -30,10 +30,11 @@ class WolloNetTokens {
 
   static const List<double> space = <double>[0, 4, 8, 12, 16, 24, 32, 48];
 
-  // The same scale as compile-time constants. `space[4]` cannot appear inside a
-  // `const` expression (indexing is not constant), and forcing every padding to
-  // be non-const to work around that would cost the whole widget tree its
-  // const-ness. These are the canonical names; `space` stays for loops.
+  // The same scale as named constants. Indexing a list is not a constant
+  // expression in Dart, so `const EdgeInsets.all(WolloNetTokens.space[4])` does
+  // not compile — and dropping const from every widget to work around that costs
+  // the whole tree its const-ness. Generated, like everything else in this file.
+  static const double space0 = 0;
   static const double space1 = 4;
   static const double space2 = 8;
   static const double space3 = 12;

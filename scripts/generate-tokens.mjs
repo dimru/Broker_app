@@ -81,6 +81,12 @@ class WolloNetTokens {
   static const Color tibebCream = ${dartColor(tokens.colors.tibeb.cream)};
 
   static const List<double> space = <double>[${tokens.space.join(", ")}];
+
+  // The same scale as named constants. Indexing a list is not a constant
+  // expression in Dart, so \`const EdgeInsets.all(WolloNetTokens.space[4])\` does
+  // not compile — and dropping const from every widget to work around that costs
+  // the whole tree its const-ness. Generated, like everything else in this file.
+${tokens.space.map((v, i) => `  static const double space${i} = ${v};`).join("\n")}
   static const double radiusChip = ${tokens.radius.chip};
   static const double radiusCard = ${tokens.radius.card};
   static const double radiusSheet = ${tokens.radius.sheet};
