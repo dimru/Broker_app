@@ -73,6 +73,13 @@ class WolloNetTokens {
   static const Color surface50 = ${dartColor(tokens.colors.surface["50"])};
   static const Color border200 = ${dartColor(tokens.colors.border["200"])};
 
+  // The tibeb yarns. Same closed, decoration-only set as the web: they may appear
+  // on the woven chrome and nowhere else. Kept in parity here so the phone's header
+  // band is the same cloth as the site's, not a look-alike.
+  static const Color tibebRed = ${dartColor(tokens.colors.tibeb.red)};
+  static const Color tibebIndigo = ${dartColor(tokens.colors.tibeb.indigo)};
+  static const Color tibebCream = ${dartColor(tokens.colors.tibeb.cream)};
+
   static const List<double> space = <double>[${tokens.space.join(", ")}];
   static const double radiusChip = ${tokens.radius.chip};
   static const double radiusCard = ${tokens.radius.card};

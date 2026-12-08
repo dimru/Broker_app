@@ -1,0 +1,18 @@
+# Strict by default. This package is small enough that warnings can stay errors;
+# loosening later is easy, recovering from a thousand ignored hints is not.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    unused_import: error
+    unused_local_variable: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - prefer_const_constructors
+    - prefer_final_locals
+    - avoid_print
+    - unawaited_futures

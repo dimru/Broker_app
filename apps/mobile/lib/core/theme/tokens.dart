@@ -21,6 +21,13 @@ class WolloNetTokens {
   static const Color surface50 = Color(0xFFF5F7F6);
   static const Color border200 = Color(0xFFE5E7EB);
 
+  // The tibeb yarns. Same closed, decoration-only set as the web: they may appear
+  // on the woven chrome and nowhere else. Kept in parity here so the phone's header
+  // band is the same cloth as the site's, not a look-alike.
+  static const Color tibebRed = Color(0xFF8C3B2A);
+  static const Color tibebIndigo = Color(0xFF24406B);
+  static const Color tibebCream = Color(0xFFF3EADB);
+
   static const List<double> space = <double>[0, 4, 8, 12, 16, 24, 32, 48];
   static const double radiusChip = 4;
   static const double radiusCard = 8;

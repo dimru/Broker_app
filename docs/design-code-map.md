@@ -15,7 +15,21 @@ section is the authority.
 | SkeletonLoader | §8 | `.skeleton` in globals.css | `SkeletonLoader` | token-level, **not yet used by a route** |
 | OfflineBanner | §8 | — | `OfflineBanner` | **not built** (needs a client boundary; Phase 2) |
 | SyncStatusPill | §8 | — | `SyncStatusPill` | **not built** (mobile-first; no web analogue) |
-| Tokens (colour/type/space) | §3/§5/§13 | `packages/tokens/tokens.json` → CSS custom properties | `apps/mobile/lib/core/theme/tokens.dart` (generated) | **generated, --check enforced** |
+| Tokens (colour/type/space) | §3/§5/§13 | `packages/tokens/tokens.json` → CSS custom properties | `apps/mobile/lib/core/theme/tokens.dart` (generated) | **generated, --check enforced** — incl. the three tibeb yarns, so the phone's chrome is the same cloth |
+| Badge rule (the trust logic) | §2 | `apps/web/src/lib/badge-core.mjs` | `apps/mobile/lib/core/badge/badge_rule.dart` | **ported and tested** — 11 shared cases run on both platforms; a divergence is a red suite, not a review note |
+| Money / all-in line | §4.2 | `formatEtb()` in `badge-core.mjs` | `apps/mobile/lib/core/money/etb.dart` | **built** — exact figures, ብር suffix in Amharic; `formatAllIn` refuses Tier B |
+| Offline outbox | §8 | — | `apps/mobile/lib/core/outbox/outbox.dart` | **state machine built and tested** — idempotent client ids, per-entity ordering, rejected vs stalled; persistence (Drift) not yet wired |
+
+### Mobile: what exists and what does not
+
+`apps/mobile` is a **pure-Dart package with no shell**. What is there is the part
+that must not diverge from the web: the badge rule, money formatting, and the
+offline outbox state machine — 28 tests, run on CI with no Flutter and no device.
+
+What is **not** there, and should not be described as if it were: no app shell, no
+screens, no widgets, no Drift/SQLite persistence, no notifications, no release
+build, no store listing. Per doc 04's own timeline the shell is a W5–6 item and the
+store submission is W13–14; the web read-side was sequenced first (ADR 0005).
 
 The previous version of this table claimed several components were "static done"
 in a "matrix page" that does not exist in the repo. That was wrong, and a design
