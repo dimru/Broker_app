@@ -43,9 +43,14 @@ jobs:
       - name: say why nothing happens when unconfigured
         if: env.READY == 'false'
         run: |
-          echo "::notice::VERCEL_TOKEN is not set — skipping deploy."
+          echo "::warning::VERCEL_TOKEN is not set — this run will NOT deploy."
           echo "Add VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID to enable it."
           echo "See docs/gate-3-deploy.md."
+          # This step used to be a notice, and a green deploy-web run therefore
+          # meant "nothing happened" — which is how a5fbcf3 shipped to main with
+          # the live site still serving 16bc271 while every check was green.
+          # A warning that shows on the run summary is the least this can be while
+          # staying non-fatal for forks and fresh clones.
 
       - uses: actions/setup-node@v4
         if: env.READY == 'true'

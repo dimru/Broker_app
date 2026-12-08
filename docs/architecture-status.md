@@ -1,7 +1,7 @@
 # Architecture status
 
-**Date:** 2026-12-08 · **HEAD:** `ce52da1` + this document's commit
-**Live:** https://wollonet-web.vercel.app · **DB:** `qgvbuhmxbcbetymhwyyf` (staging, ADR 0005)
+**Date:** 2026-12-08 · **HEAD:** `a5fbcf3` + this commit
+**Live:** https://wollonet-web.vercel.app (`dpl_67Fw4…`, `a5fbcf3`) · **DB:** `qgvbuhmxbcbetymhwyyf` (staging, ADR 0005)
 
 A single page that answers "where are we" without reading five status docs. Every
 claim below was checked against the repo or the live database on the date above.
@@ -128,7 +128,13 @@ Ordered by how much they would hurt:
    means no surface exists yet for anything a signed-in user can do.
 4. **No storage provisioned.** Media is a hard dependency of a listings product and
    nothing is ready for it.
-5. **Single environment.** Staging and prod are the same project. Doc 05 calls for
+5. **A green deploy run can deploy nothing.** `VERCEL_TOKEN` is unset, so the
+   workflow's deploy step is skipped while the job reports success; and Vercel's Git
+   integration is disabled for this project, so a push builds nothing either. This
+   shipped `a5fbcf3` to `main` while production served `16bc271`. Full account and
+   the owner-side fix in `docs/gate-3-deploy.md`; the step now warns instead of
+   whispering.
+6. **Single environment.** Staging and prod are the same project. Doc 05 calls for
    a second; there is one.
 
 ## 8. Suggested order from here

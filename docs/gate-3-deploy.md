@@ -76,3 +76,48 @@ plus: fixture listings render, the verified badge shows on the verified listing 
 nowhere else, `ብር` renders with the embedded Ethiopic font (69,648 B, self-hosted —
 no Google Fonts request at runtime), and `VRF-2026-000003` appears on the evidence
 sheet with its verifier named.
+
+---
+
+## 2026-12-08 · a green deploy run that deployed nothing
+
+`a5fbcf3` reached `main` with CI green and a **successful** `deploy-web` run, and
+`wollonet-web.vercel.app` kept serving `16bc271`. The sell flow was 404 in the
+browser while every check was green.
+
+Two independent causes, both worth recording because either alone would have been
+survivable:
+
+1. **`VERCEL_TOKEN` is not set as a repo secret.** The workflow's credentials gate
+   is `READY = secrets.VERCEL_TOKEN != ''`; with it false the deploy step is
+   *skipped*, not failed, and the job still concludes `success`. The step that says
+   so was a `::notice::`, which does not appear on the run summary. Changed to
+   `::warning::` — still non-fatal for forks, now visible.
+2. **Vercel's own Git integration does not deploy this project.** The project has
+   `gitProviderOptions.createDeployments = "disabled"`, so a push builds nothing.
+   The Git metadata on the older deploys came from *manual* deployments made with a
+   token, which is why they looked like push-triggered builds.
+
+**How the deploy actually got done this time:** the Vercel connector's
+`create_deployment` with `git_source` (repo `1484649148`, ref `main`) →
+`dpl_67Fw4BgZYoVp4QaJKDiSefsqyRLA`, READY and PROMOTED in 15 s, alias assigned.
+Verified live: `/`, `/browse`, `/sell` and a listing all 200, and the sell form
+driven in Chromium against production with zero console errors.
+
+**The standing rule until this is fixed properly:** a push is not a deploy. After
+any web change, either
+
+- `workflow_dispatch` `deploy-web` *and set the three secrets first*, or
+- deploy through the Vercel connector and then check the alias.
+
+**The fix that is not done, and why:** setting `VERCEL_TOKEN` requires a token
+value, and `CREDENTIALS.txt` holds only a GitHub token. A Vercel access token is an
+owner action — create one at vercel.com/account/tokens, then:
+
+```
+gh secret set VERCEL_TOKEN      --repo dimru/Broker_app
+gh secret set VERCEL_ORG_ID     --repo dimru/Broker_app   # team_qvzG1CpSTdXCeZwiaNcGIKoX
+gh secret set VERCEL_PROJECT_ID --repo dimru/Broker_app   # prj_RcscXXG3PqLSaxVnnca6zDr8GAKW
+```
+
+Until then, the connector is the reliable path and this document says so.
