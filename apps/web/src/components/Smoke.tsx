@@ -11,6 +11,13 @@
 // The tints are LIGHT (surface-0 and amber) because the plate is dark. Smoke in
 // ink on a white plate is invisible — the first version proved it.
 //
+// IMPORTANT — the gradients are painted through `style`, never through SVG
+// presentation attributes. `stopColor="var(--surface-0)"` works in Chromium and
+// quietly fails in Safari, where the attribute is invalid, the stop falls back to
+// BLACK, and the smoke becomes the same colour as the dark plate: invisible on
+// every iPhone. A `var()` is only reliably substituted in a style declaration.
+// The test beside this component (tests/smoke-tints.test.mjs) keeps it that way.
+//
 // Motion is slow and waits for the user to ask for it: the drift only runs under
 // a hover-capable pointer and is disabled entirely under prefers-reduced-motion.
 
@@ -51,19 +58,19 @@ export function Smoke({ className }: { className?: string }) {
         {/* Three tints so overlapping puffs do not simply add up: ink for body,
             brand-primary for cool shade, amber for the low warm light. */}
         <radialGradient id="smoke-0">
-          <stop offset="0%" stopColor="var(--surface-0)" stopOpacity="0.85" />
-          <stop offset="55%" stopColor="var(--surface-0)" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="var(--surface-0)" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "var(--surface-0)", stopOpacity: 0.85 }} />
+          <stop offset="55%" style={{ stopColor: "var(--surface-0)", stopOpacity: 0.3 }} />
+          <stop offset="100%" style={{ stopColor: "var(--surface-0)", stopOpacity: 0 }} />
         </radialGradient>
         <radialGradient id="smoke-1">
-          <stop offset="0%" stopColor="var(--accent-amber)" stopOpacity="0.6" />
-          <stop offset="55%" stopColor="var(--accent-amber)" stopOpacity="0.2" />
-          <stop offset="100%" stopColor="var(--accent-amber)" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0.6 }} />
+          <stop offset="55%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0.2 }} />
+          <stop offset="100%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0 }} />
         </radialGradient>
         <radialGradient id="smoke-2">
-          <stop offset="0%" stopColor="var(--accent-amber)" stopOpacity="0.34" />
-          <stop offset="60%" stopColor="var(--accent-amber)" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="var(--accent-amber)" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0.34 }} />
+          <stop offset="60%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0.1 }} />
+          <stop offset="100%" style={{ stopColor: "var(--accent-amber)", stopOpacity: 0 }} />
         </radialGradient>
       </defs>
       {PUFFS.map((p, i) => (
