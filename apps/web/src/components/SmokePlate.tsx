@@ -77,7 +77,12 @@ export function SmokePlate() {
       // Class, not React state: one DOM write, no re-render. Only while stirred
       // does the smoke carry a filter; at rest there is nothing to composite.
       const hot = energy > 0.01;
-      if (hot !== el.classList.contains("is-stirred")) el.classList.toggle("is-stirred", hot);
+      if (hot !== el.classList.contains("is-stirred")) {
+        el.classList.toggle("is-stirred", hot);
+        // The chrome weaves with the same input. One class on <html> rather than
+        // on the bands, so header, footer and plate can never disagree.
+        document.documentElement.classList.toggle("is-stirred", hot);
+      }
 
       if (energy > 0) {
         frame = requestAnimationFrame(tick);
@@ -88,8 +93,18 @@ export function SmokePlate() {
 
     // Passive: this must never delay a scroll.
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    // Pause the drift when the plate leaves the viewport. Decoration must not
+    // spend frames on a phone while the reader is reading a listing.
+    const io = new IntersectionObserver(
+      ([entry]) => el.classList.toggle("is-offscreen", !entry.isIntersecting),
+      { rootMargin: "120px" },
+    );
+    io.observe(el);
+
     return () => {
       window.removeEventListener("scroll", onScroll);
+      io.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
