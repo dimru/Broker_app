@@ -62,12 +62,49 @@ Saving is currently disabled, with the reason stated on screen. That is not
 unfinished UI — it is the truth: there is no sign-in, so there is no session, so
 `listings_owner_insert` would refuse the write.
 
-## What is NOT proven, and why
+## What is now PROVEN — 2026-12-08, against the real database
 
-**The write path has never run against the real database with a real session.**
+**The write path ran end to end on staging with a genuine GoTrue session.** This was
+the one risk this work was meant to retire, and it is retired. Evidence, in order,
+each observed rather than inferred:
 
-This was the risk this work was meant to retire, and it could not be retired
-today. Staging cannot mint a user session:
+| Assertion | Result |
+|---|---|
+| `getUser(token)` identifies the signup id | ✓ |
+| `provision_user` created the profile on a real signup | phone `null`, kyc `unverified`, roles `{}` |
+| `validateDraft` output accepted by `listings_owner_insert` | ✓ id `e4cd36e1…`, tier B |
+| owner reads own draft | ✓ |
+| **anon cannot see the draft** | `null` |
+| seller cannot update another owner's listing | 0 rows |
+| draft → `pending_verification` allowed | ✓ |
+| **self-activation refused** | `42501` from `listings_owner_update` |
+| `publish_listing` on Tier B | ✓, `published_at` set |
+| **anon then sees it** | ✓ |
+| **`publish_listing` on Tier A without evidence** | `23514 · I-L3` |
+| `audit_log` unreadable to the seller | `42501` |
+
+The session was minted legitimately: `mailer_autoconfirm` was turned on for one
+signup, turned **off before any assertion ran**, and the config returned to its
+original values (`reuse_interval` 10, `rate_limit_email_sent` 2). The throwaway
+account and both listings were deleted; staging verified back at 3 users / 4
+listings / 3 active. The live site was re-checked afterwards and still renders the
+same three listings.
+
+Reproducible: `apps/web/tests/writepath.live.mjs` holds these assertions and skips
+itself unless `WP_TOKEN` and `WP_UID` are set; `scripts/prove-writepath.sh` refuses
+any project ref but staging.
+
+### What a session still needs, and what it cost to get one
+
+`mailer_autoconfirm` off is correct for anything public. Staging can mint a session
+today only by flipping it for the window of one signup — an owner-level action that
+the connector can perform but that should not be routine. The real fix is unchanged:
+`SMSHUB_API_KEY` plus the Send SMS hook, which makes phone OTP work and sign-in real.
+
+## What was previously NOT proven, and why
+
+Before the run above, the write path had never executed on the real database.
+Staging could not mint a user session:
 
 - **Email signup** creates no session: `mailer_autoconfirm` is false, and
   `rate_limit_email_sent` is 2, which the two confirmation attempts exhausted.
@@ -81,19 +118,9 @@ today. Staging cannot mint a user session:
 - **Minting a JWT by hand** would mean reading the project's signing secret out of
   `vault`. That is a service-role credential in disguise and was not done.
 
-So: `createDraft()`, `requestVerification()` and `publish()` are typechecked,
-their error handling is unit-tested, and their SQL contract is verified by the 117
-pgTAP assertions that already cover `listings_owner_insert`, `listings_owner_update`
-and `publish_listing`. But **the first end-to-end write will be the first real
-write**, and that is the honest statement.
-
-Two owner actions retire it, and both are the same actions Gate 2 already needs:
-
-1. `SMSHUB_API_KEY` set, and the Send SMS hook enabled with a matching secret —
-   which makes phone OTP work and therefore sign-in work.
-2. Or, as a stopgap, `mailer_autoconfirm` turned on for staging — insecure for a
-   public environment, acceptable on staging, and it would let the write path be
-   proven today.
+That paragraph was true when it was written and is kept so the record shows what
+changed. The stopgap it named — option 2 — was used on 2026-12-08 to produce the
+table above.
 
 ## Next, in order
 
