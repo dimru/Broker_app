@@ -13,8 +13,8 @@ Where a claim could not be checked, it says so instead of guessing.
 
 | Layer | State | Evidence |
 |---|---|---|
-| **Postgres schema** | 11 migrations, applied | 5 tables, 5 enums, 20 RLS policies, 13 indexes |
-| **RLS / authz** | Enforced and tested | 117 pgTAP assertions; anon sees exactly the active set |
+| **Postgres schema** | 11 migrations, applied | 5 app tables (+`spatial_ref_sys` from PostGIS), 5 enums, 9 RLS policies, 21 app indexes |
+| **RLS / authz** | Enforced and tested | 117 pgTAP assertions; 9 policies verified equal to the repo's; anon sees exactly the active set |
 | **RPC surface** | 5 trust functions, all `security definer` | `issue_verification`, `expire_verification`, `publish_listing`, `write_audit`, `sweep_expired_verifications` |
 | **Scheduled jobs** | **1** (new) | `wollonet-expire-verifications`, `*/15 * * * *`, verified present in `cron.job` |
 | **Web (public)** | Live, read-only | 3 routes: home, browse, listing + evidence sheet |
