@@ -1,0 +1,143 @@
+# Architecture status
+
+**Date:** 2026-12-08 · **HEAD:** `ce52da1` + this document's commit
+**Live:** https://wollonet-web.vercel.app · **DB:** `qgvbuhmxbcbetymhwyyf` (staging, ADR 0005)
+
+A single page that answers "where are we" without reading five status docs. Every
+claim below was checked against the repo or the live database on the date above.
+Where a claim could not be checked, it says so instead of guessing.
+
+---
+
+## 1. The layers, and how much of each is real
+
+| Layer | State | Evidence |
+|---|---|---|
+| **Postgres schema** | 11 migrations, applied | 5 tables, 5 enums, 20 RLS policies, 13 indexes |
+| **RLS / authz** | Enforced and tested | 117 pgTAP assertions; anon sees exactly the active set |
+| **RPC surface** | 5 trust functions, all `security definer` | `issue_verification`, `expire_verification`, `publish_listing`, `write_audit`, `sweep_expired_verifications` |
+| **Scheduled jobs** | **1** (new) | `wollonet-expire-verifications`, `*/15 * * * *`, verified present in `cron.job` |
+| **Web (public)** | Live, read-only | 3 routes: home, browse, listing + evidence sheet |
+| **Ops console** | Built, **not deployed** | 2 routes; blocked on Gate 2 sign-in by design |
+| **Edge functions** | 1, unwired | `send-sms` — `SMSHUB_API_KEY` deliberately blank (Gate 2 accepted risk) |
+| **Mobile** | **Trust logic only** | badge rule, money, offline outbox. No shell, no screens |
+| **Media storage** | **None** | R2 not provisioned; no image upload anywhere |
+| **Search** | Postgres FTS only | `search_vector`, `pg_trgm`, `postgis` present; no Meilisearch |
+
+## 2. What actually works end to end
+
+One path, and it is the one that matters: **a verified listing renders with its
+seal, and the seal opens its evidence.**
+
+`listings` → RLS (`listings_public_active`) → `attachBadges()` → `reconcileBadge()`
+against the evidence row → `VerificationBadge` → evidence sheet (five doc-mandated
+steps). Tested at the rule level (web + mobile parity), at the render level
+(Playwright), and at the database level (RLS + triggers).
+
+## 3. What is built but cannot be used
+
+- **Ops console.** Exists, works against staging, and deliberately not deployed —
+  it takes an access token from a form field. Doc 05 puts `ops.*` behind Cloudflare
+  Access + hardware key. Blocked on Gate 2.
+- **`send-sms`.** Complete with provider adapters, segment budgeting and signature
+  verification; 22 tests. Cannot send because the key is blank. Blocked on owner.
+- **The offline outbox.** State machine complete and tested in Dart. Nothing
+  persists it yet — that needs Drift/SQLite and the app shell.
+
+## 4. What is not built at all
+
+Ranked by what blocks the product rather than by effort:
+
+1. **Sell flow.** There is no way to create a listing from any surface. The
+   database accepts writes (`listings_owner_insert`), but nothing calls it. This is
+   the largest gap: a marketplace where nobody can list is a catalogue.
+2. **Enquiries / inbox.** `sendEnquiry` exists as an outbox *kind* and nothing else.
+   No table, no SLA timer, no WhatsApp thread. Doc 02's J1 journey ends here.
+3. **Auth on the web.** No sign-in UI. Supabase auth is configured; no surface uses
+   it.
+4. **Media.** No upload, no storage, no CDN. Listings are text and price only.
+5. **Mobile shell.** See §6.
+6. **Notifications.** FCM/APNs, Resend, WhatsApp Cloud — all unprovisioned.
+
+## 5. Fixed today: expiry had no scheduled enforcement
+
+Doc 04 §5.2: *"Expiry enforced three ways, deliberately redundant: write-time
+constraint · nightly pg_cron flips + re-tiers listings · read-time UI render rule so
+stale badge never shows even if cron lags."*
+
+Audited against staging: **one and a half of the three existed.**
+
+- **write-time — present.** `trg_live_verification` refuses an expired badge, and
+  `badge_fields_verify_first` bounds it structurally.
+- **scheduled — ABSENT.** `pg_cron` was installed; `cron.job` was **empty**. Nothing
+  was ever scheduled. Migration 0001's `NOTICE` said "scheduling deferred to
+  migration 0009"; 0009 turned out to be identity, and nothing picked the task up.
+- **read-time — present but bounded.** `reconcileBadge()` runs against the render
+  clock, but browse and home carry `revalidate = 60`, so a lapsed seal could be
+  *served* for up to a minute.
+
+Reproduced on staging before the fix, and again after: a Tier A listing stayed
+`status = 'active'` carrying a full seal while its evidence had expired. The next
+render would have greyed the seal — but the row never left the active set, which
+D-003 forbids in as many words: a lapsed Tier A listing *"moves to 'expired' …
+never left live behind a stale badge."* It would have sat in browse forever,
+ranked beside genuinely verified listings, with the ops queue blind to it.
+
+Nothing was burning in production: staging has 0 lapsed rows today, because every
+fixture expires in March 2027. The seam was latent. That is the worst kind — it
+would have opened on the first real listing to reach its expiry date, in March,
+with no one watching.
+
+**Fix (migration 0011 + 11 new assertions):**
+
+- `sweep_expired_verifications()` — a narrow system wrapper around the existing
+  `expire_verification(null)`, which already did the correct transition. Not
+  granted to `anon` or `authenticated`; a signed-in non-staff caller is refused, so
+  a customer cannot trigger a marketplace-wide sweep.
+- A real `cron.schedule('wollonet-expire-verifications', '*/15 * * * *')`.
+
+**Deviation from doc 04, recorded rather than silent:** the doc says *nightly*;
+this runs **every 15 minutes**. A nightly sweep allows a badge to outlive its
+evidence by up to 24 hours, which fails the product promise even while satisfying
+the document. The sweep is one indexed update over a partial index that usually
+touches zero rows, so the cost is negligible and the exposure drops to 15 minutes.
+
+## 6. Mobile
+
+`apps/mobile` is a pure-Dart package: the badge rule ported case-for-case from the
+web, money formatting, and the offline outbox state machine. 28 tests, run in CI
+with no Flutter and no emulator.
+
+No shell, no screens, no persistence, no release build, no store listing. Doc 04
+schedules the shell at W5–6 and submission at W13–14; ADR 0005 sequenced the web
+read-side first.
+
+## 7. The architectural risks that are still open
+
+Ordered by how much they would hurt:
+
+1. **Writes have never run against the real database.** Every RPC is tested
+   locally against a shim that imitates Supabase's `auth.uid()`. Nothing has
+   exercised `issue_verification` or `publish_listing` on staging with a real
+   session. The first sell-flow request will be the first real write.
+2. **`apps/ops` holds an access token in a form field.** Fine for a laptop,
+   unacceptable for a deployed console. Gate 2.
+3. **The web's data path is anon-only by design.** Good for RLS discipline; it also
+   means no surface exists yet for anything a signed-in user can do.
+4. **No storage provisioned.** Media is a hard dependency of a listings product and
+   nothing is ready for it.
+5. **Single environment.** Staging and prod are the same project. Doc 05 calls for
+   a second; there is one.
+
+## 8. Suggested order from here
+
+Not a promise, a recommendation with reasons:
+
+1. **Sell flow, web** — the largest gap, and it forces the first real write path and
+   the ops console's other half. Needs: an authenticated surface, media, and a
+   decision on where images go (R2 blocks section 4.4).
+2. **Enquiries** — without them a listing produces no contact, and the J1 journey
+   has no second act.
+3. **Gate 2 sign-in**, which unblocks both the ops console and `send-sms` and is
+   entirely an owner action.
+4. **Mobile shell**, once there is a write path worth putting offline.
