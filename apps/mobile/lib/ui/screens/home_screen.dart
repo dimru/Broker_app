@@ -16,6 +16,7 @@ import "../../core/listing/listing_card.dart";
 import "../../core/theme/tokens.dart";
 import "../chrome.dart";
 import "../listing_card.dart";
+import "../svg_path.dart";
 import "../theme.dart";
 
 class HomeScreen extends StatefulWidget {
@@ -335,71 +336,8 @@ class _VerticalGlyph extends CustomPainter {
     };
     canvas.save();
     canvas.scale(s);
-    canvas.drawPath(_parsePath(d), paint);
+    canvas.drawPath(parseGlyphPath(d), paint);
     canvas.restore();
-  }
-
-  /// Minimal SVG-ish path parser for the M/L/H/V/a/z subset used above.
-  Path _parsePath(String d) {
-    final path = Path();
-    final tokens = RegExp(r"[MLHVmlhvazAZ]|-?\d+\.?\d*")
-        .allMatches(d)
-        .map((m) => m.group(0)!)
-        .toList();
-    var i = 0;
-    double x = 0, y = 0;
-    String cmd = "M";
-    double next() => double.parse(tokens[i++]);
-    while (i < tokens.length) {
-      if (RegExp(r"[MLHVmlhvazAZ]").hasMatch(tokens[i])) {
-        cmd = tokens[i++];
-        if (cmd == "z" || cmd == "Z") {
-          path.close();
-          continue;
-        }
-        if (i >= tokens.length) break;
-      }
-      switch (cmd) {
-        case "M":
-        case "m":
-          x = next();
-          y = next();
-          path.moveTo(x, y);
-          cmd = cmd == "M" ? "L" : "l";
-        case "L":
-        case "l":
-          x = next();
-          y = next();
-          path.lineTo(x, y);
-        case "H":
-          x = next();
-          path.lineTo(x, y);
-        case "h":
-          x += next();
-          path.lineTo(x, y);
-        case "V":
-          y = next();
-          path.lineTo(x, y);
-        case "v":
-          y += next();
-          path.lineTo(x, y);
-        case "a":
-        case "A":
-          // The vehicle glyph's wheels: arc rx ry rot large sweep dx dy
-          final rx = next(), ry = next();
-          next(); // rotation
-          next(); // large-arc flag
-          next(); // sweep flag
-          final dx = next(), dy = next();
-          path.arcToPoint(Offset(x + dx, y + dy),
-              radius: Radius.elliptical(rx, ry));
-          x += dx;
-          y += dy;
-        default:
-          i++;
-      }
-    }
-    return path;
   }
 
   @override

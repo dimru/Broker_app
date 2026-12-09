@@ -1,4 +1,4 @@
-package com.example.wollonet_mobile
+package et.wollonet.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -46,7 +46,7 @@ if ! "$DART" run test/browse_live_test.dart; then status=1; fi
 FLUTTER="$(command -v flutter || true)"
 if [[ -n "$FLUTTER" ]]; then
   echo "── widget suites (flutter test)"
-  if ! "$FLUTTER" test test/widget_shell_test.dart; then status=1; fi
+  if ! "$FLUTTER" test test/widget_shell_test.dart test/glyph_parser_test.dart; then status=1; fi
 else
   echo "── widget suites skipped: flutter not on PATH"
 fi

@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="wollonet_mobile"
+        android:label="WolloNet"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

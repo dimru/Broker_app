@@ -18,9 +18,15 @@ import "../core/theme/tokens.dart";
 
 /// The single ThemeData. No per-screen overrides; if a screen needs a new colour
 /// it needs a token, and tokens are generated.
-/// The family every style below names. On a device this is the system font
-/// (null = "use the platform's"); the screenshot harness overrides it with a
-/// loaded Noto Sans Ethiopic so captured text is real glyphs, not tofu.
+/// The family every style below names.
+///
+/// It DEFAULTS to the bundled NotoSansEthiopic (see pubspec: assets/fonts), not
+/// to the platform's font. Relying on the device was wrong: Android does not
+/// guarantee an Ethiopic face, and the first native run of this app drew every
+/// Amharic string as a box. The screenshot harness can still override the family
+/// when it wants to pin a different face.
+const String kWolloNetFontFamily = "NotoSansEthiopic";
+
 ThemeData wolloNetTheme({String? fontFamily, List<String>? fontFallback}) {
   final base = ThemeData.light(useMaterial3: true);
 
@@ -28,8 +34,9 @@ ThemeData wolloNetTheme({String? fontFamily, List<String>? fontFallback}) {
   // for Ethiopic: body size plus the delta, and taller leading. Latin strings set
   // `lang: "en"` and get the untranslated size where it matters (prices, refs).
   // ignore: prefer_const_constructors — built from runtime deltas
+  final family = fontFamily ?? kWolloNetFontFamily;
   final body = TextStyle(
-    fontFamily: fontFamily,
+    fontFamily: family,
     fontFamilyFallback: fontFallback,
     fontSize: WolloNetTokens.bodySize + WolloNetTokens.ethiopicSizeDelta,
     height:

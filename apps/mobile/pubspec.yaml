@@ -31,3 +31,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/fonts/
+
+  fonts:
+    # Bundled, not borrowed from the device. Android does not guarantee an
+    # Ethiopic system font, and on a phone without one every Amharic string in
+    # this app renders as boxes — which is exactly what the first native run
+    # showed. 365 KB is cheap insurance for the product's primary script.
+    - family: NotoSansEthiopic
+      fonts:
+        - asset: assets/fonts/NotoSansEthiopic-Regular.ttf

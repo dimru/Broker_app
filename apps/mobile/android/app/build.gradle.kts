@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.wollonet_mobile"
+    namespace = "et.wollonet.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,8 +20,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.wollonet_mobile"
+        // A real application id. com.example.* is rejected by Play Store and
+        // confuses Nothing/Android's installer when two builds both claim it.
+        applicationId = "et.wollonet.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,11 +31,30 @@ android {
         versionName = flutter.versionName
     }
 
+    // A release keystore, read from the environment so the passwords and the
+    // .jks never enter the repo. When the variables are absent (a fresh clone,
+    // CI without secrets) the build still works and falls back to debug signing,
+    // which is honest: an unsigned-by-us build should not look official.
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("WOLLONET_KEYSTORE") ?: ""
+            if (ksPath.isNotEmpty() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("WOLLONET_STOREPASS") ?: ""
+                keyAlias = System.getenv("WOLLONET_KEYALIAS") ?: "wollonet"
+                keyPassword = System.getenv("WOLLONET_KEYPASS") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val ksPath = System.getenv("WOLLONET_KEYSTORE") ?: ""
+            signingConfig = if (ksPath.isNotEmpty() && file(ksPath).exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
