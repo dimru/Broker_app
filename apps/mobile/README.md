@@ -1,43 +1,53 @@
-# WolloNet mobile
+# wollonet_mobile
 
-The phone app. One screen so far: **browse**.
+WolloNet for the phone. Amharic-first, offline-capable, built around one claim: a
+green seal opens its evidence — who checked it, when, and what they did **not**
+check.
+
+Not the website shrunk (doc 02). The web leads with a hero because it is read at a
+desk; the phone leads with what is verified near you, because it is opened in a
+hand on a slow connection.
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `lib/core/badge/badge_rule.dart` | the badge rule, ported from the web; no Flutter import so it tests on plain Dart |
-| `lib/core/outbox/outbox.dart` | the offline write queue's state machine; tested, not yet wired to a screen |
-| `lib/core/money/etb.dart` | birr formatting, Amharic and English |
-| `lib/core/listings/` | the listing model and the browse source |
-| `lib/core/theme/tokens.dart` | **generated** from `packages/tokens/tokens.json` — do not hand-edit |
-| `lib/core/theme/spacing.dart` | const spacing, pinned to the generated scale by a test |
-| `lib/ui/` | the shell: theme, woven band, seal, listing card, browse screen |
+```
+lib/
+  core/                 pure Dart — runs with `dart` alone, no Flutter
+    badge/badge_rule.dart      the badge rule, ported case-for-case from the web
+    money/etb.dart             ብር formatting; refuses to render a Tier B all-in line
+    outbox/outbox.dart         the offline write state machine
+    listing/listing_card.dart  the read model (badge derived from evidence)
+    listing/browse_repository.dart  REST transport, same endpoints as the web
+  ui/                   Flutter
+    app_shell.dart             5 tabs: Home · Search · Sell · Messages · Profile
+    verification_badge.dart    the protected component
+    listing_card.dart, chrome.dart, theme.dart
+    screens/                   home, browse, detail+evidence, sell, messages, profile
+```
 
 ## Run
 
 ```bash
-export PATH=/home/user/flutter/bin:$PATH   # or wherever the SDK is
 flutter pub get
-flutter analyze
-bash tool/check.sh                          # pure-Dart suites, no Flutter needed
-flutter run -d chrome                       # or: flutter build web --release
+flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 ```
 
-## Rules this app shares with the web
+With no defines the app still runs; browse shows an honest "not configured" state
+rather than fixtures.
 
-- **Green means verified.** `WolloNetTokens.verifiedGreen` appears in exactly one
-  file, `lib/ui/badge.dart`, and `test/green_is_seal_only_test.dart` fails the
-  build if that stops being true.
-- **The tibeb yarns are decoration only.** Same gate.
-- **The all-in line is Tier A only.** `formatAllIn` throws on Tier B rather than
-  letting a card imply a guarantee nobody made.
-- **No surface serves stale data as live.** The browse screen shows a notice while
-  its rows are a captured snapshot.
+## Test
 
-## Not built yet
+```bash
+bash tool/check.sh        # what CI runs: pure Dart only, no Flutter needed
+flutter test test/widget_shell_test.dart
+flutter test test/render_screens_test.dart   # writes docs/screenshots/
+```
 
-Live fetch, listing detail, search, the sell flow, the seller's own listings (the
-web's `/my` has no phone equivalent), and the outbox wired to any screen. No
-Ethiopic font is bundled; the device's is used. Docs:
-`docs/gate-4-mobile-shell.md`.
+`tool/check.sh` deliberately runs the trust logic with `dart` alone so a machine
+with no emulator can still prove the phone and the web agree about a seal.
+
+## What is not here yet
+
+No persistence (the outbox is in memory), no sync loop, no sign-in, no enquiries, no
+photos, no release build. `docs/mobile-shell-status.md` at the repo root lists these
+precisely, with the evidence for everything that *is* claimed.

@@ -6,15 +6,15 @@ section is the authority.
 
 | Component | Doc 03 ref | Web | Flutter (planned) | Status |
 |---|---|---|---|---|
-| VerificationBadge | §2.1–2.3 | `apps/web/src/components/VerificationBadge.tsx` · `.seal--*` | `VerificationBadge` widget | **built** — filled + 3px rule + ✓ (verified), outlined ⚪ (unverified), amber (expired) |
+| VerificationBadge | §2.1–2.3 | `apps/web/src/components/VerificationBadge.tsx` · `.seal--*` | `apps/mobile/lib/ui/verification_badge.dart` | **built** — filled + 3px rule + ✓ (verified), outlined ⚪ (unverified), amber (expired) |
 | UnverifiedLabel | §2.2 | same component, `badge={null}` | same widget, state | **built** |
 | ListingCard (Tier A / B) | §2.4 | `ListingCard.tsx` | `ListingCard` | **built** — identical geometry; only trust language differs; elevation and all-in line included |
 | CostBreakdown | §4.2 | `allInCost()` in `src/lib/listing.ts` + listing page | `CostBreakdown` widget | **built** — derived from stored attributes only; returns null rather than guess |
 | EvidenceSheet | §4.1 | listing page, `#evidence` | `EvidenceSheet` sheet | **built** — all five doc steps incl. the limitation list |
-| EmptyState | R5, §15 | `.empty` on home + browse | `EmptyState` | **built** — human exit (phone), never "contact support" |
+| EmptyState | R5, §15 | `.empty` on home + browse | `apps/mobile/lib/ui/chrome.dart` | **built** — human exit (phone), never "contact support" |
 | SkeletonLoader | §8 | `.skeleton` in globals.css | `SkeletonLoader` | token-level, **not yet used by a route** |
-| OfflineBanner | §8 | — | `OfflineBanner` | **not built** (needs a client boundary; Phase 2) |
-| SyncStatusPill | §8 | — | `SyncStatusPill` | **not built** (mobile-first; no web analogue) |
+| OfflineBanner | §8 | — | `apps/mobile/lib/ui/chrome.dart` | **built on mobile**, shown when a read fails for network reasons; not on web |
+| SyncStatusPill | §8 | — | `_SyncPill` in `apps/mobile/lib/ui/app_shell.dart` | **built** — ink while waiting, warning colour when it needs the user |
 | Tokens (colour/type/space) | §3/§5/§13 | `packages/tokens/tokens.json` → CSS custom properties | `apps/mobile/lib/core/theme/tokens.dart` (generated) | **generated, --check enforced** — incl. the three tibeb yarns, so the phone's chrome is the same cloth |
 | Badge rule (the trust logic) | §2 | `apps/web/src/lib/badge-core.mjs` | `apps/mobile/lib/core/badge/badge_rule.dart` | **ported and tested** — 11 shared cases run on both platforms; a divergence is a red suite, not a review note |
 | Money / all-in line | §4.2 | `formatEtb()` in `badge-core.mjs` | `apps/mobile/lib/core/money/etb.dart` | **built** — exact figures, ብር suffix in Amharic; `formatAllIn` refuses Tier B |
@@ -22,13 +22,14 @@ section is the authority.
 
 ### Mobile: what exists and what does not
 
-`apps/mobile` is a **pure-Dart package with no shell**. What is there is the part
-that must not diverge from the web: the badge rule, money formatting, and the
-offline outbox state machine — 28 tests, run on CI with no Flutter and no device.
+`apps/mobile` has a **shell** as of 2026-12-05: five tabs, browse, listing detail
+with the five-step evidence sheet, sell, and profile. The trust logic that must not
+diverge from the web is still pure Dart and still runs in CI with no Flutter and no
+device — 53 tests — plus 10 widget tests under `flutter test`.
 
-What is **not** there, and should not be described as if it were: no app shell, no
-screens, no widgets, no Drift/SQLite persistence, no notifications, no release
-build, no store listing. Per doc 04's own timeline the shell is a W5–6 item and the
+What is **not** there, and should not be described as if it were: no persistence
+(the outbox is in memory), no sync loop, no sign-in, no enquiries, no notifications,
+no release build, no store listing. Full detail in `docs/mobile-shell-status.md`. Per doc 04's own timeline the shell is a W5–6 item and the
 store submission is W13–14; the web read-side was sequenced first (ADR 0005).
 
 The previous version of this table claimed several components were "static done"

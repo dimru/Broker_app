@@ -1,127 +1,116 @@
-// A listing card. The seal is the loudest thing on it, which is the point.
+// ListingCard — geometry identical to the web (doc 03 §2.4), only the trust
+// language differs between Tier A and Tier B.
 //
-// Layout rules that come from the design system rather than taste:
-//   · the badge sits on the same line as the title, so a buyer cannot read the
-//     price without passing the seal;
-//   · only Tier A cards carry the "± all-in" line — formatAllIn() throws on Tier B
-//     precisely so a rendered card cannot imply a guarantee nobody made;
-//   · a Tier A card that IS not yet verified still shows the label. The all-in
-//     figure is the landlord's promise about money; the seal is ours about
-//     checking. They are separate facts and the card keeps them separate.
+// The all-in line is doc 03 R2: the buyer sees the real upfront cost before the
+// emotion. It is shown when the listing states its components and is null
+// otherwise; the card never fills the gap with a guess.
 
-import 'package:flutter/material.dart';
+import "package:flutter/material.dart";
 
-import '../core/listings/browse_source.dart';
-import '../core/money/etb.dart';
-import '../core/theme/spacing.dart';
-import '../core/theme/tokens.dart';
-import 'badge.dart';
+import "../core/listing/listing_card.dart";
+import "../core/money/etb.dart";
+import "../core/theme/tokens.dart";
+import "theme.dart";
+import "verification_badge.dart";
 
 class ListingCard extends StatelessWidget {
-  const ListingCard({super.key, required this.row, this.onTap});
+  const ListingCard({super.key, required this.listing, this.onTap});
 
-  final BrowseRow row;
+  final ListingCardModel listing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l = row.listing;
-    final theme = Theme.of(context);
-    final allIn = l.allInUpfront;
+    final label = verticalLabels[listing.vertical]!;
+    final allIn = listing.allIn;
 
     return Semantics(
       button: onTap != null,
-      child: Material(
-        color: WolloNetTokens.surface0,
+      label:
+          "${listing.title}. ${formatEtb(listing.priceEtb)} ${label.unit}. ${listing.subCity}.",
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(WolloNetTokens.radiusCard),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(WolloNetTokens.radiusCard),
-          child: Container(
-            padding: const EdgeInsets.all(Sp.s4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(WolloNetTokens.radiusCard),
-              border: Border.all(color: WolloNetTokens.border200),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l.title,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: Sp.s2),
-                    Seal(state: row.badge),
-                  ],
+        child: Container(
+          padding: const EdgeInsets.all(WolloNetTokens.space4),
+          decoration: BoxDecoration(
+            color: WolloNetTokens.surface0,
+            border: Border.all(color: WolloNetTokens.border200),
+            borderRadius: BorderRadius.circular(WolloNetTokens.radiusCard),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              VerificationBadge(
+                  badge: listing.badge, issue: listing.badgeIssue),
+              const SizedBox(height: WolloNetTokens.space3),
+              Text(
+                listing.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: bodyStyle(
+                  size: WolloNetTokens.bodySize,
+                  weight: FontWeight.w600,
                 ),
-                const SizedBox(height: Sp.s2),
-                Text(
-                  formatEtb(l.priceEtb),
-                  style: const TextStyle(
-                    fontSize: WolloNetTokens.priceSize,
-                    fontWeight: FontWeight.w700,
-                    color: WolloNetTokens.ink900,
-                    height: 1.2,
-                  ),
-                ),
-                if (l.isTierA && allIn != null) ...[
-                  const SizedBox(height: 2),
+              ),
+              const SizedBox(height: WolloNetTokens.space2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
                   Text(
-                    formatAllIn(amount: allIn, tier: l.tier),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    formatEtb(listing.priceEtb),
+                    style: latinStyle(
+                      size: WolloNetTokens.priceSize,
+                      weight: FontWeight.w700,
+                      color: WolloNetTokens.ink900,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label.unit,
+                    style: bodyStyle(
+                      size: WolloNetTokens.bodySmallSize,
                       color: WolloNetTokens.ink600,
                     ),
                   ),
                 ],
-                const SizedBox(height: Sp.s2),
-                Row(
-                  children: [
-                    if (l.vertical != null)
-                      _Meta(text: l.vertical!.labelAm),
-                    const _Dot(),
-                    _Meta(text: l.subCity),
-                    if (l.bedrooms != null) ...[
-                      const _Dot(),
-                      _Meta(text: '${l.bedrooms} መኝታ'),
+              ),
+              if (allIn != null) ...[
+                const SizedBox(height: WolloNetTokens.space1),
+                Text.rich(
+                  TextSpan(
+                    style: latinStyle(
+                      size: WolloNetTokens.bodySmallSize,
+                      color: WolloNetTokens.ink600,
+                    ),
+                    children: [
+                      const TextSpan(text: "± All-in "),
+                      TextSpan(
+                        text: formatEtb(allIn.total),
+                        style: latinStyle(
+                          size: WolloNetTokens.bodySmallSize,
+                          weight: FontWeight.w700,
+                          color: WolloNetTokens.ink900,
+                        ),
+                      ),
+                      const TextSpan(text: " upfront"),
                     ],
-                  ],
+                  ),
                 ),
               ],
-            ),
+              const SizedBox(height: WolloNetTokens.space2),
+              Text(
+                "${listing.subCity} · ${label.am}",
+                style: bodyStyle(
+                  size: WolloNetTokens.bodySmallSize,
+                  color: WolloNetTokens.ink600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _Meta extends StatelessWidget {
-  const _Meta({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Flexible(
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall,
-          overflow: TextOverflow.ellipsis,
-        ),
-      );
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6),
-        child: Text('·', style: TextStyle(color: WolloNetTokens.ink400)),
-      );
 }

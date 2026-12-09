@@ -74,8 +74,10 @@ class OutboxEntry {
   /// For rejected writes: a sentence the UI can show verbatim.
   String? reason;
 
-  bool get isTerminal => status == OutboxStatus.done || status == OutboxStatus.rejected;
-  bool get needsAttention => status == OutboxStatus.rejected || status == OutboxStatus.stalled;
+  bool get isTerminal =>
+      status == OutboxStatus.done || status == OutboxStatus.rejected;
+  bool get needsAttention =>
+      status == OutboxStatus.rejected || status == OutboxStatus.stalled;
 }
 
 /// Result of a send attempt, as reported by the network layer.
@@ -105,7 +107,8 @@ class Outbox {
   int get pendingCount => _entries.where((e) => !e.isTerminal).length;
 
   /// Things the user must act on. Never buried under a generic "offline" label.
-  List<OutboxEntry> get needAttention => _entries.where((e) => e.needsAttention).toList();
+  List<OutboxEntry> get needAttention =>
+      _entries.where((e) => e.needsAttention).toList();
 
   /// Queues a write. A duplicate clientId is an error, not a silent overwrite —
   /// the id is the idempotency key and two writes must never share one.
@@ -149,7 +152,8 @@ class Outbox {
 
   /// Applies the result of one send. The state machine lives here so that every
   /// caller — foreground, background task, manual retry — behaves identically.
-  void applyResult(OutboxEntry entry, SendOutcome outcome, {String? error, String? reason}) {
+  void applyResult(OutboxEntry entry, SendOutcome outcome,
+      {String? error, String? reason}) {
     switch (outcome) {
       case SendOutcome.accepted:
         entry
@@ -161,7 +165,8 @@ class Outbox {
         entry
           ..status = OutboxStatus.rejected
           ..lastError = error
-          ..reason = reason ?? 'The server refused this. Check the details and try again.';
+          ..reason = reason ??
+              'The server refused this. Check the details and try again.';
       case SendOutcome.transient:
         entry
           ..attempts = entry.attempts + 1
@@ -195,5 +200,6 @@ class Outbox {
 
   /// Completed writes are kept until the next successful sync, then swept, so the
   /// store does not grow forever on a phone with 8 GB of storage.
-  void sweepDone() => _entries.removeWhere((e) => e.status == OutboxStatus.done);
+  void sweepDone() =>
+      _entries.removeWhere((e) => e.status == OutboxStatus.done);
 }

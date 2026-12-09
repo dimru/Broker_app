@@ -1,11 +1,11 @@
 {
-    "name": "WolloNet",
-    "short_name": "WolloNet",
+    "name": "wollonet_mobile",
+    "short_name": "wollonet_mobile",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5F7F6",
-    "theme_color": "#0B4F6C",
-    "description": "Verified marketplace for Dessie, Wollo. Amharic-first.",
+    "background_color": "#0175C2",
+    "theme_color": "#0175C2",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

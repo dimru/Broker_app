@@ -12,8 +12,10 @@
 
 import 'dart:io';
 
-const _greenAllowedIn = {'lib/ui/badge.dart'};
-const _yarnAllowedIn = {'lib/ui/tibeb_band.dart'};
+// The badge widget is the ONLY place green may be reached. The yarns may appear
+// only in the woven chrome, which paints a pattern and nothing else.
+const _greenAllowedIn = {'lib/ui/verification_badge.dart'};
+const _yarnAllowedIn = {'lib/ui/chrome.dart'};
 
 void main() {
   var failures = 0;
