@@ -16,3 +16,6 @@ linter:
     - prefer_final_locals
     - avoid_print
     - unawaited_futures
+
+# The suites are plain `dart run` scripts that print a ✓ line per assertion — that
+# output is the result, not debug noise. avoid_print stays on for lib/.

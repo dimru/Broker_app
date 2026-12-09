@@ -6,10 +6,12 @@ version: 0.1.0
 environment:
   sdk: ">=3.5.0 <4.0.0"
 
-# Deliberately empty of runtime dependencies for now. The shell, the Drift/SQLite
-# offline store and the HTTP client each arrive with their own change and review:
-# a dependency list is a promise about what runs on a user's phone.
-dependencies: {}
+# flutter is the only runtime dependency so far. The Drift/SQLite offline store and the
+# HTTP client each arrive with their own change and review: a dependency list is a
+# promise about what runs on a user's phone.
+dependencies:
+  flutter:
+    sdk: flutter
 
 dev_dependencies:
   test: ^1.25.0
